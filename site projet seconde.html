@@ -1,0 +1,2161 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DénichePrix — Comparateur de prix & Alertes bons plans</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js pour les graphiques d'évolution des prix -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <!-- Police Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F8FAFC;
+            color: #0F172A;
+            font-family: 'Inter', sans-serif;
+        }
+        /* Scrollbar personnalisée */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F1F5F9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94A3B8;
+        }
+        /* Animation douce pour les toasts et modales */
+        @keyframes slideInRight {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        @keyframes fadeInScale {
+            from { transform: scale(0.96); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+        .animate-toast {
+            animation: slideInRight 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .animate-modal {
+            animation: fadeInScale 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased">
+
+    <!-- ==================== BARRE DE NAVIGATION FIXE ==================== -->
+    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16 gap-3 sm:gap-6">
+                <!-- Logo -->
+                <button onclick="resetAllFilters()" class="flex items-center gap-2.5 flex-shrink-0 group focus:outline-none">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-blue-600/20 group-hover:scale-105 transition-transform">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/>
+                        </svg>
+                    </div>
+                    <div class="text-left hidden sm:block">
+                        <span class="text-xl font-extrabold tracking-tight text-slate-900">Déniche<span class="text-blue-600">Prix</span></span>
+                        <span class="block text-[10px] font-medium text-slate-400 -mt-1">Comparateur indépendant</span>
+                    </div>
+                </button>
+
+                <!-- Barre de recherche dynamique -->
+                <div class="flex-1 max-w-2xl relative">
+                    <div class="relative flex items-center">
+                        <svg class="w-5 h-5 text-slate-400 absolute left-3.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                        </svg>
+                        <input
+                            type="text"
+                            id="globalSearchInput"
+                            placeholder="Rechercher un produit, une marque, une catégorie (ex: RTX, OLED, PS5)..."
+                            class="w-full pl-11 pr-10 py-2.5 bg-slate-100 hover:bg-slate-200/70 focus:bg-white border border-transparent focus:border-blue-500 rounded-xl text-sm text-slate-900 placeholder-slate-400 transition-all focus:outline-none focus:ring-4 focus:ring-blue-500/10"
+                        >
+                        <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-3 text-slate-400 hover:text-slate-600 p-1">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Actions utilisateur -->
+                <div class="flex items-center gap-1.5 sm:gap-2.5 flex-shrink-0">
+                    <!-- Bouton Favoris -->
+                    <button onclick="openAccountModal('favorites')" class="relative p-2 sm:px-3 sm:py-2 rounded-xl text-slate-600 hover:text-blue-600 hover:bg-blue-50 transition-colors flex items-center gap-1.5 text-sm font-medium" title="Mes Favoris">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+                        </svg>
+                        <span class="hidden md:inline">Favoris</span>
+                        <span id="navFavCount" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-bold rounded-full bg-slate-200 text-slate-700 transition-colors">0</span>
+                    </button>
+
+                    <!-- Bouton Alertes Prix -->
+                    <button onclick="openAccountModal('alerts')" class="relative p-2 sm:px-3 sm:py-2 rounded-xl text-slate-600 hover:text-amber-600 hover:bg-amber-50 transition-colors flex items-center gap-1.5 text-sm font-medium" title="Mes Alertes Prix">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                        </svg>
+                        <span class="hidden md:inline">Alertes</span>
+                        <span id="navAlertCount" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-bold rounded-full bg-amber-100 text-amber-700 transition-colors">0</span>
+                    </button>
+
+                    <!-- Zone Connexion / Menu Utilisateur -->
+                    <div id="navAuthContainer" class="relative">
+                        <!-- Injecté dynamiquement par JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== BANDEAU D'ACCUEIL & CATÉGORIES ==================== -->
+    <section class="bg-white border-b border-slate-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+                        Comparez les prix de <span class="text-blue-600">milliers d'offres</span> en un clin d'œil
+                    </h1>
+                    <p class="text-sm text-slate-500 mt-0.5">Suivez l'historique des tarifs, trouvez le meilleur marchand et créez des alertes de baisse de prix.</p>
+                </div>
+                <div class="flex items-center gap-3 text-xs font-medium text-slate-600">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        Prix mis à jour en temps réel
+                    </span>
+                    <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+                        7 marchands vérifiés
+                    </span>
+                </div>
+            </div>
+
+            <!-- Catégories rapides -->
+            <div id="categoryPills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+                <!-- Généré par JS -->
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== CONTENU PRINCIPAL (FILTRES + CATALOGUE) ==================== -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <!-- Bouton filtres mobile -->
+        <div class="lg:hidden mb-4 flex items-center justify-between gap-3">
+            <button onclick="toggleMobileFilters()" class="flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50">
+                <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/>
+                </svg>
+                Filtres avancés
+            </button>
+            <span id="mobileResultCount" class="text-sm font-medium text-slate-500">14 produits</span>
+        </div>
+
+        <div class="flex flex-col lg:flex-row gap-6 items-start">
+            <!-- Barre latérale de filtres -->
+            <aside id="filtersSidebar" class="hidden lg:block w-full lg:w-64 xl:w-72 flex-shrink-0 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm sticky top-20">
+                <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                    <h2 class="font-bold text-slate-900 flex items-center gap-2">
+                        <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
+                        </svg>
+                        Filtres
+                    </h2>
+                    <button onclick="resetAllFilters()" class="text-xs font-semibold text-blue-600 hover:text-blue-700 hover:underline">Réinitialiser</button>
+                </div>
+
+                <!-- Filtres rapides (Checkboxes) -->
+                <div class="space-y-3 mb-5 pb-5 border-b border-slate-100">
+                    <label class="flex items-center gap-3 cursor-pointer group">
+                        <input type="checkbox" id="filterPriceDrop" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300 cursor-pointer">
+                        <span class="text-sm font-medium text-slate-700 group-hover:text-slate-900 flex items-center gap-1.5">
+                            Baisse de prix uniquement
+                            <span class="px-1.5 py-0.5 text-[10px] font-bold bg-emerald-100 text-emerald-700 rounded-md">-%</span>
+                        </span>
+                    </label>
+                    <label class="flex items-center gap-3 cursor-pointer group">
+                        <input type="checkbox" id="filterInStock" class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 cursor-pointer">
+                        <span class="text-sm font-medium text-slate-700 group-hover:text-slate-900">En stock uniquement</span>
+                    </label>
+                </div>
+
+                <!-- Fourchette de prix -->
+                <div class="mb-5 pb-5 border-b border-slate-100">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Budget (€)</label>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="text-[11px] text-slate-400 mb-1 block">Min (€)</label>
+                            <input type="number" id="filterMinPrice" placeholder="0" min="0" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500 focus:bg-white">
+                        </div>
+                        <div>
+                            <label class="text-[11px] text-slate-400 mb-1 block">Max (€)</label>
+                            <input type="number" id="filterMaxPrice" placeholder="2500" min="0" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500 focus:bg-white">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Catégories -->
+                <div class="mb-5 pb-5 border-b border-slate-100">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">Catégorie</label>
+                    <select id="filterCategorySelect" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500 focus:bg-white text-slate-700 font-medium">
+                        <option value="all">Toutes les catégories</option>
+                    </select>
+                </div>
+
+                <!-- Marques -->
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">Marques</label>
+                    <div id="brandFiltersContainer" class="space-y-2 max-h-48 overflow-y-auto pr-1">
+                        <!-- Généré par JS -->
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Zone Catalogue -->
+            <div class="flex-1 w-full">
+                <!-- Barre de tri et compteur -->
+                <div class="bg-white rounded-2xl border border-slate-200 px-4 py-3 mb-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="text-sm text-slate-600">
+                        <span id="resultsCount" class="font-bold text-slate-900">14</span> produits trouvés
+                        <span id="activeFilterBadge" class="hidden ml-2 text-xs text-blue-600 font-medium bg-blue-50 px-2 py-0.5 rounded-full">Filtres actifs</span>
+                    </div>
+                    <div class="flex items-center gap-2.5">
+                        <label for="sortSelect" class="text-xs font-semibold text-slate-500 whitespace-nowrap">Trier par :</label>
+                        <select id="sortSelect" class="text-sm font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 focus:outline-none focus:border-blue-500 cursor-pointer">
+                            <option value="popularity">Popularité</option>
+                            <option value="price_asc">Prix croissant</option>
+                            <option value="price_desc">Prix décroissant</option>
+                            <option value="rating">Meilleure note</option>
+                            <option value="discount">Meilleure réduction</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Grille de produits -->
+                <div id="productsGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+                    <!-- Cartes produits générées par JS -->
+                </div>
+
+                <!-- État vide -->
+                <div id="emptyState" class="hidden bg-white rounded-2xl border border-slate-200 p-12 text-center shadow-sm">
+                    <div class="w-16 h-16 mx-auto bg-slate-100 rounded-2xl flex items-center justify-center text-slate-400 mb-4">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-900 mb-1">Aucun produit ne correspond à vos critères</h3>
+                    <p class="text-sm text-slate-500 mb-5">Essayez d'élargir votre budget ou de réinitialiser les filtres sélectionnés.</p>
+                    <button onclick="resetAllFilters()" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl shadow-sm transition-colors">
+                        Réinitialiser les filtres
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ==================== PIED DE PAGE ==================== -->
+    <footer class="bg-white border-t border-slate-200 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500">
+            <div class="flex items-center gap-2">
+                <span class="font-extrabold text-slate-900">Déniche<span class="text-blue-600">Prix</span></span>
+                <span>•</span>
+                <span>Comparateur de prix indépendant</span>
+            </div>
+            <div class="flex items-center gap-4 text-xs">
+                <span>Données tarifaires indicatives en € TTC</span>
+                <span>•</span>
+                <span>© 2026 DénichePrix</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ==================== MODALE FICHE PRODUIT DÉTAILLÉE ==================== -->
+    <div id="productModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm p-3 sm:p-6 flex items-start justify-center">
+        <div class="animate-modal bg-white w-full max-w-5xl rounded-3xl shadow-2xl border border-slate-200 my-4 overflow-hidden">
+            <!-- En-tête modale -->
+            <div class="sticky top-0 z-10 bg-white/95 backdrop-blur-md px-5 sm:px-7 py-4 border-b border-slate-100 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span id="modalProductCategory" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-bold flex-shrink-0">Catégorie</span>
+                    <h2 id="modalProductTitle" class="text-base sm:text-lg font-bold text-slate-900 truncate">Nom du produit</h2>
+                </div>
+                <div class="flex items-center gap-2 flex-shrink-0">
+                    <button id="modalFavBtn" onclick="toggleFavoriteFromModal()" class="p-2 rounded-xl border border-slate-200 hover:bg-rose-50 hover:border-rose-200 transition-colors" title="Ajouter aux favoris">
+                        <svg id="modalFavIcon" class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+                        </svg>
+                    </button>
+                    <button onclick="closeProductModal()" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Corps de la fiche produit -->
+            <div class="p-5 sm:p-7 space-y-8">
+                <!-- Présentation & Alerte Prix -->
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+                    <!-- Visuel SVG -->
+                    <div id="modalProductImage" class="md:col-span-5 bg-slate-50 rounded-2xl border border-slate-100 p-6 flex items-center justify-center min-h-[240px]">
+                        <!-- SVG injecté -->
+                    </div>
+
+                    <!-- Détails & Meilleur Prix -->
+                    <div class="md:col-span-7 space-y-4">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <span id="modalProductBrand" class="text-xs font-bold uppercase tracking-wider text-slate-500">MARQUE</span>
+                            <div id="modalProductRating" class="flex items-center gap-1 text-sm font-semibold text-amber-500"></div>
+                            <span id="modalProductDiscountBadge" class="hidden px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold"></span>
+                        </div>
+
+                        <p id="modalProductDesc" class="text-sm text-slate-600 leading-relaxed"></p>
+
+                        <!-- Caractéristiques clés -->
+                        <div id="modalProductSpecs" class="flex flex-wrap gap-2"></div>
+
+                        <!-- Encadré Meilleur Prix -->
+                        <div class="bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div>
+                                <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">Meilleur prix constaté</span>
+                                <div class="flex items-baseline gap-2.5 mt-0.5">
+                                    <span id="modalBestPrice" class="text-3xl font-extrabold text-slate-900">0,00 €</span>
+                                    <span id="modalOldPrice" class="text-sm text-slate-400 line-through hidden"></span>
+                                </div>
+                                <span id="modalBestMerchant" class="text-xs text-emerald-700 font-medium">chez Amazon.fr • Livraison incluse</span>
+                            </div>
+                            <button onclick="scrollToOffers()" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-xl shadow-sm transition-colors text-center">
+                                Voir les offres
+                            </button>
+                        </div>
+
+                        <!-- Module Alerte Prix -->
+                        <div class="bg-amber-50/70 border border-amber-200 rounded-2xl p-4">
+                            <div class="flex items-center gap-2 mb-2">
+                                <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                                </svg>
+                                <span class="text-sm font-bold text-slate-900">Créer une alerte de baisse de prix</span>
+                            </div>
+                            <div class="flex flex-col sm:flex-row gap-2.5">
+                                <div class="relative flex-1">
+                                    <input type="number" id="alertTargetPriceInput" step="1" min="1" placeholder="Votre prix cible en €" class="w-full pl-3.5 pr-8 py-2 text-sm bg-white border border-amber-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/30">
+                                    <span class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-sm">€</span>
+                                </div>
+                                <button onclick="savePriceAlertFromModal()" class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold rounded-xl shadow-sm transition-colors whitespace-nowrap">
+                                    Activer l'alerte
+                                </button>
+                            </div>
+                            <p id="alertCurrentStatus" class="text-xs text-amber-700 mt-2 hidden"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tableau de comparaison des offres marchandes -->
+                <div id="offersSection" class="space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <h3 class="text-lg font-bold text-slate-900">Comparateur d'offres marchandes</h3>
+                        <div class="flex items-center gap-2 text-xs">
+                            <span class="text-slate-500 font-medium">Trier les offres :</span>
+                            <button id="sortOffersTotal" onclick="setOfferSort('total')" class="px-3 py-1.5 rounded-lg font-semibold bg-blue-600 text-white transition-colors">Prix total</button>
+                            <button id="sortOffersBase" onclick="setOfferSort('base')" class="px-3 py-1.5 rounded-lg font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors">Hors livraison</button>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto border border-slate-200 rounded-2xl">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                    <th class="py-3 px-4">Marchand</th>
+                                    <th class="py-3 px-4">Disponibilité</th>
+                                    <th class="py-3 px-4 text-right">Prix produit</th>
+                                    <th class="py-3 px-4 text-right">Livraison</th>
+                                    <th class="py-3 px-4 text-right">Prix total</th>
+                                    <th class="py-3 px-4 text-right">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="modalOffersTableBody" class="divide-y divide-slate-100 text-sm">
+                                <!-- Lignes générées par JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Graphique d'évolution des prix -->
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">Évolution du prix</h3>
+                            <p id="priceHistorySummary" class="text-xs text-slate-500 mt-0.5">Plus bas historique : -- €</p>
+                        </div>
+                        <div class="flex items-center gap-1.5 bg-white p-1 rounded-xl border border-slate-200 self-start">
+                            <button onclick="updatePriceChart('30d')" data-period="30d" class="chart-period-btn px-3 py-1 text-xs font-semibold rounded-lg bg-blue-600 text-white">30 jours</button>
+                            <button onclick="updatePriceChart('3m')" data-period="3m" class="chart-period-btn px-3 py-1 text-xs font-semibold rounded-lg text-slate-600 hover:bg-slate-100">3 mois</button>
+                            <button onclick="updatePriceChart('6m')" data-period="6m" class="chart-period-btn px-3 py-1 text-xs font-semibold rounded-lg text-slate-600 hover:bg-slate-100">6 mois</button>
+                            <button onclick="updatePriceChart('1y')" data-period="1y" class="chart-period-btn px-3 py-1 text-xs font-semibold rounded-lg text-slate-600 hover:bg-slate-100">1 an</button>
+                        </div>
+                    </div>
+                    <div class="relative h-60 w-full">
+                        <canvas id="priceHistoryChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODALE AUTHENTIFICATION (CONNEXION / INSCRIPTION) ==================== -->
+    <div id="authModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm p-4 flex items-center justify-center">
+        <div class="animate-modal bg-white w-full max-w-md rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+            <!-- En-tête -->
+            <div class="px-6 pt-6 pb-4 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-xl bg-blue-600 flex items-center justify-center text-white font-bold">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/>
+                        </svg>
+                    </div>
+                    <span class="text-lg font-extrabold text-slate-900">Déniche<span class="text-blue-600">Prix</span></span>
+                </div>
+                <button onclick="closeAuthModal()" class="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Onglets Connexion / Créer un compte -->
+            <div class="px-6">
+                <div class="grid grid-cols-2 p-1 bg-slate-100 rounded-xl">
+                    <button id="tabLoginBtn" onclick="switchAuthTab('login')" class="py-2 text-sm font-bold rounded-lg bg-white text-slate-900 shadow-sm transition-all">Connexion</button>
+                    <button id="tabRegisterBtn" onclick="switchAuthTab('register')" class="py-2 text-sm font-semibold rounded-lg text-slate-500 hover:text-slate-700 transition-all">Créer un compte</button>
+                </div>
+            </div>
+
+            <!-- Zone d'erreur globale auth -->
+            <div id="authErrorBox" class="hidden mx-6 mt-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-medium text-rose-700"></div>
+
+            <!-- Formulaire Connexion -->
+            <form id="loginForm" onsubmit="handleLogin(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Adresse e-mail</label>
+                    <input type="email" id="loginEmail" required placeholder="vous@exemple.fr" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500 focus:bg-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Mot de passe</label>
+                    <div class="relative">
+                        <input type="password" id="loginPassword" required placeholder="••••••••" class="w-full pl-3.5 pr-10 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500 focus:bg-white">
+                        <button type="button" onclick="togglePasswordVisibility('loginPassword')" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between text-xs">
+                    <label class="flex items-center gap-2 cursor-pointer text-slate-600">
+                        <input type="checkbox" id="loginRemember" checked class="rounded text-blue-600 border-slate-300">
+                        Se souvenir de moi
+                    </label>
+                    <button type="button" onclick="handleForgotPassword()" class="font-semibold text-blue-600 hover:underline">Mot de passe oublié ?</button>
+                </div>
+                <button type="submit" id="loginSubmitBtn" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-xl shadow-md shadow-blue-600/20 transition-all">
+                    Se connecter
+                </button>
+            </form>
+
+            <!-- Formulaire Inscription -->
+            <form id="registerForm" onsubmit="handleRegister(event)" class="hidden p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Nom ou Pseudo</label>
+                    <input type="text" id="regName" required minlength="2" placeholder="Alex Martin" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500 focus:bg-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Adresse e-mail</label>
+                    <input type="email" id="regEmail" required placeholder="alex@exemple.fr" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500 focus:bg-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Mot de passe</label>
+                    <div class="relative">
+                        <input type="password" id="regPassword" required minlength="6" oninput="updatePasswordStrength(this.value)" placeholder="6 caractères minimum" class="w-full pl-3.5 pr-10 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500 focus:bg-white">
+                        <button type="button" onclick="togglePasswordVisibility('regPassword')" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                        </button>
+                    </div>
+                    <!-- Indicateur de robustesse -->
+                    <div class="mt-2">
+                        <div class="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+                            <div id="pwdStrengthBar" class="h-full w-0 bg-slate-300 transition-all duration-300"></div>
+                        </div>
+                        <span id="pwdStrengthText" class="text-[11px] text-slate-400 mt-1 block">Robustesse du mot de passe</span>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Confirmer le mot de passe</label>
+                    <input type="password" id="regConfirmPassword" required placeholder="Répétez le mot de passe" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500 focus:bg-white">
+                </div>
+                <button type="submit" id="regSubmitBtn" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-xl shadow-md shadow-blue-600/20 transition-all">
+                    Créer mon compte gratuit
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODALE ESPACE UTILISATEUR ("MON COMPTE") ==================== -->
+    <div id="accountModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm p-3 sm:p-6 flex items-start justify-center">
+        <div class="animate-modal bg-white w-full max-w-3xl rounded-3xl shadow-2xl border border-slate-200 my-6 overflow-hidden">
+            <!-- En-tête Espace Utilisateur -->
+            <div class="bg-gradient-to-r from-slate-900 to-slate-800 px-6 py-5 text-white flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3.5">
+                    <div id="accountAvatar" class="w-12 h-12 rounded-2xl bg-blue-600 flex items-center justify-center text-lg font-extrabold shadow-inner">
+                        U
+                    </div>
+                    <div>
+                        <h2 id="accountName" class="text-lg font-bold">Mon Espace</h2>
+                        <p id="accountEmail" class="text-xs text-slate-300">utilisateur@exemple.fr</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="handleLogout()" class="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold transition-colors">
+                        Déconnexion
+                    </button>
+                    <button onclick="closeAccountModal()" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Onglets Espace Personnel -->
+            <div class="px-6 pt-4 border-b border-slate-200 flex items-center gap-6">
+                <button onclick="switchAccountTab('favorites')" id="accTabFav" class="pb-3 text-sm font-bold border-b-2 border-blue-600 text-blue-600 transition-colors">
+                    Mes Favoris
+                </button>
+                <button onclick="switchAccountTab('alerts')" id="accTabAlerts" class="pb-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition-colors">
+                    Mes Alertes Prix
+                </button>
+                <button onclick="switchAccountTab('profile')" id="accTabProfile" class="pb-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition-colors">
+                    Mon Profil
+                </button>
+            </div>
+
+            <!-- Contenu des onglets -->
+            <div class="p-6 max-h-[65vh] overflow-y-auto">
+                <!-- Onglet Favoris -->
+                <div id="accountFavoritesView" class="space-y-3"></div>
+
+                <!-- Onglet Alertes -->
+                <div id="accountAlertsView" class="hidden space-y-4">
+                    <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h4 class="text-sm font-bold text-amber-900">Tester les notifications en direct</h4>
+                            <p class="text-xs text-amber-700">Simulez une baisse de prix sur l'une de vos alertes actives.</p>
+                        </div>
+                        <button onclick="simulatePriceDrop()" class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-xl shadow-sm transition-colors whitespace-nowrap">
+                            Simuler une baisse de prix
+                        </button>
+                    </div>
+                    <div id="accountAlertsList" class="space-y-3"></div>
+                </div>
+
+                <!-- Onglet Profil -->
+                <div id="accountProfileView" class="hidden space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                            <span class="text-xs font-semibold text-slate-400 uppercase">Nom affiché</span>
+                            <p id="profileNameVal" class="text-base font-bold text-slate-900 mt-1">--</p>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                            <span class="text-xs font-semibold text-slate-400 uppercase">Adresse e-mail</span>
+                            <p id="profileEmailVal" class="text-base font-bold text-slate-900 mt-1">--</p>
+                        </div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-blue-50 border border-blue-200 text-xs text-blue-800 flex items-center gap-2.5">
+                        <svg class="w-5 h-5 text-blue-600 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                        </svg>
+                        <span id="storageModeInfo">Vos favoris et alertes prix sont sauvegardés automatiquement sur votre compte.</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== CONTENEUR DE NOTIFICATIONS TOAST ==================== -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2.5 max-w-sm w-full pointer-events-none"></div>
+
+    <!-- ==================== LOGIQUE APPLICATION + FIREBASE ==================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import {
+            getAuth,
+            createUserWithEmailAndPassword,
+            signInWithEmailAndPassword,
+            signOut,
+            updateProfile,
+            onAuthStateChanged
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import {
+            getFirestore,
+            doc,
+            getDoc,
+            setDoc
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // =========================================================================
+        // 1. INITIALISATION FIREBASE (AVEC SECOURS TRANSPARENT LOCALSTORAGE)
+        // =========================================================================
+        let fbAuth = null;
+        let fbDb = null;
+        let useFirebase = false;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'denicheprix-app';
+
+        try {
+            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                const firebaseConfig = JSON.parse(__firebase_config);
+                if (firebaseConfig && firebaseConfig.apiKey) {
+                    const app = initializeApp(firebaseConfig);
+                    fbAuth = getAuth(app);
+                    fbDb = getFirestore(app);
+                    useFirebase = true;
+                }
+            }
+        } catch (err) {
+            console.warn("Firebase non initialisé, bascule sur le mode local sécurisé.", err);
+            useFirebase = false;
+        }
+
+        // Helpers stockage local sécurisé (fallback)
+        const LOCAL_USERS_KEY = 'dp_users_v1';
+        const LOCAL_SESSION_KEY = 'dp_session_v1';
+        const memoryFallback = { users: {}, session: null };
+
+        function safeGetStorage(key, defaultVal) {
+            try {
+                const raw = localStorage.getItem(key);
+                return raw ? JSON.parse(raw) : defaultVal;
+            } catch {
+                return key === LOCAL_USERS_KEY ? memoryFallback.users : memoryFallback.session;
+            }
+        }
+
+        function safeSetStorage(key, val) {
+            try {
+                localStorage.setItem(key, JSON.stringify(val));
+            } catch {
+                if (key === LOCAL_USERS_KEY) memoryFallback.users = val;
+                else memoryFallback.session = val;
+            }
+        }
+
+        // =========================================================================
+        // 2. GÉNÉRATEUR DE VISUELS VECTORIELS SVG SOIGNÉS
+        // =========================================================================
+        function getProductSVG(type, accent = '#2563EB') {
+            const svgs = {
+                gpu: `<svg viewBox="0 0 220 140" class="w-full h-36 drop-shadow-sm">
+                    <rect x="20" y="30" width="180" height="80" rx="12" fill="#1E293B"/>
+                    <rect x="28" y="38" width="164" height="64" rx="8" fill="#0F172A"/>
+                    <circle cx="65" cy="70" r="22" fill="#1E293B" stroke="${accent}" stroke-width="2.5"/>
+                    <circle cx="115" cy="70" r="22" fill="#1E293B" stroke="${accent}" stroke-width="2.5"/>
+                    <circle cx="165" cy="70" r="18" fill="#1E293B" stroke="#475569" stroke-width="2"/>
+                    <circle cx="65" cy="70" r="6" fill="${accent}"/>
+                    <circle cx="115" cy="70" r="6" fill="${accent}"/>
+                    <circle cx="165" cy="70" r="5" fill="#94A3B8"/>
+                    <rect x="40" y="110" width="60" height="8" rx="2" fill="#F59E0B"/>
+                    <rect x="35" y="24" width="45" height="6" rx="3" fill="${accent}"/>
+                </svg>`,
+                monitor: `<svg viewBox="0 0 220 140" class="w-full h-36 drop-shadow-sm">
+                    <rect x="25" y="18" width="170" height="92" rx="10" fill="#0F172A"/>
+                    <rect x="32" y="25" width="156" height="78" rx="5" fill="url(#monGrad)"/>
+                    <defs><linearGradient id="monGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${accent}"/><stop offset="100%" stop-color="#0F172A"/></linearGradient></defs>
+                    <path d="M95 110 L125 110 L132 126 L88 126 Z" fill="#334155"/>
+                    <rect x="75" y="124" width="70" height="6" rx="3" fill="#1E293B"/>
+                    <circle cx="110" cy="64" r="16" fill="white" fill-opacity="0.15"/>
+                </svg>`,
+                keyboard: `<svg viewBox="0 0 220 140" class="w-full h-36 drop-shadow-sm">
+                    <rect x="18" y="42" width="184" height="62" rx="10" fill="#1E293B"/>
+                    <rect x="24" y="48" width="172" height="50" rx="6" fill="#0F172A"/>
+                    <g fill="#334155">
+                        <rect x="30" y="54" width="14" height="10" rx="2" fill="${accent}"/>
+                        <rect x="48" y="54" width="14" height="10" rx="2"/><rect x="66" y="54" width="14" height="10" rx="2"/>
+                        <rect x="84" y="54" width="14" height="10" rx="2"/><rect x="102" y="54" width="14" height="10" rx="2"/>
+                        <rect x="120" y="54" width="14" height="10" rx="2"/><rect x="138" y="54" width="14" height="10" rx="2"/>
+                        <rect x="156" y="54" width="14" height="10" rx="2"/><rect x="174" y="54" width="16" height="10" rx="2" fill="#10B981"/>
+                        <rect x="30" y="68" width="20" height="10" rx="2"/><rect x="54" y="68" width="14" height="10" rx="2"/>
+                        <rect x="72" y="68" width="14" height="10" rx="2"/><rect x="90" y="68" width="14" height="10" rx="2"/>
+                        <rect x="108" y="68" width="14" height="10" rx="2"/><rect x="126" y="68" width="14" height="10" rx="2"/>
+                        <rect x="144" y="68" width="14" height="10" rx="2"/><rect x="162" y="68" width="28" height="10" rx="2"/>
+                        <rect x="30" y="82" width="28" height="10" rx="2"/><rect x="62" y="82" width="84" height="10" rx="2" fill="${accent}"/>
+                        <rect x="150" y="82" width="40" height="10" rx="2"/>
+                    </g>
+                </svg>`,
+                mouse: `<svg viewBox="0 0 220 140" class="w-full h-36 drop-shadow-sm">
+                    <rect x="78" y="20" width="64" height="100" rx="32" fill="#1E293B"/>
+                    <path d="M78 58 H142" stroke="#334155" stroke-width="2"/>
+                    <path d="M110 20 V58" stroke="#334155" stroke-width="2"/>
+                    <rect x="106" y="32" width="8" height="16" rx="4" fill="${accent}"/>
+                    <circle cx="110" cy="88" r="7" fill="${accent}" fill-opacity="0.8"/>
+                </svg>`,
+                console: `<svg viewBox="0 0 220 140" class="w-full h-36 drop-shadow-sm">
+                    <rect x="72" y="18" width="76" height="104" rx="10" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="2"/>
+                    <rect x="88" y="22" width="44" height="96" rx="4" fill="#0F172A"/>
+                    <rect x="86" y="24" width="3" height="92" rx="1.5" fill="${accent}"/>
+                    <rect x="131" y="24" width="3" height="92" rx="1.5" fill="${accent}"/>
+                    <rect x="64" y="120" width="92" height="6" rx="3" fill="#334155"/>
+                </svg>`,
+                smartphone: `<svg viewBox="0 0 220 140" class="w-full h-36 drop-shadow-sm">
+                    <rect x="76" y="14" width="68" height="112" rx="14" fill="#0F172A"/>
+                    <rect x="81" y="19" width="58" height="102" rx="10" fill="url(#phoneGrad)"/>
+                    <defs><linearGradient id="phoneGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${accent}"/><stop offset="100%" stop-color="#1E1B4B"/></linearGradient></defs>
+                    <rect x="98" y="23" width="24" height="5" rx="2.5" fill="#0F172A"/>
+                    <circle cx="110" cy="68" r="14" fill="white" fill-opacity="0.2"/>
+                </svg>`,
+                headphones: `<svg viewBox="0 0 220 140" class="w-full h-36 drop-shadow-sm">
+                    <path d="M62 82 C62 35, 158 35, 158 82" fill="none" stroke="#1E293B" stroke-width="10" stroke-linecap="round"/>
+                    <rect x="48" y="72" width="24" height="42" rx="12" fill="#0F172A"/>
+                    <rect x="148" y="72" width="24" height="42" rx="12" fill="#0F172A"/>
+                    <rect x="52" y="78" width="6" height="30" rx="3" fill="${accent}"/>
+                    <rect x="162" y="78" width="6" height="30" rx="3" fill="${accent}"/>
+                </svg>`,
+                ssd: `<svg viewBox="0 0 220 140" class="w-full h-36 drop-shadow-sm">
+                    <rect x="35" y="48" width="150" height="44" rx="6" fill="#0F172A"/>
+                    <rect x="42" y="54" width="108" height="32" rx="4" fill="#1E293B"/>
+                    <rect x="48" y="60" width="46" height="20" rx="2" fill="${accent}"/>
+                    <rect x="102" y="60" width="40" height="20" rx="2" fill="#334155"/>
+                    <rect x="158" y="54" width="22" height="32" rx="2" fill="#F59E0B"/>
+                </svg>`,
+                laptop: `<svg viewBox="0 0 220 140" class="w-full h-36 drop-shadow-sm">
+                    <rect x="42" y="22" width="136" height="84" rx="8" fill="#1E293B"/>
+                    <rect x="48" y="28" width="124" height="72" rx="4" fill="${accent}" fill-opacity="0.85"/>
+                    <path d="M24 106 H196 L186 118 H34 Z" fill="#CBD5E1"/>
+                    <rect x="92" y="109" width="36" height="4" rx="2" fill="#94A3B8"/>
+                </svg>`,
+                tv: `<svg viewBox="0 0 220 140" class="w-full h-36 drop-shadow-sm">
+                    <rect x="18" y="20" width="184" height="96" rx="6" fill="#0F172A"/>
+                    <rect x="23" y="25" width="174" height="86" rx="3" fill="url(#tvGrad)"/>
+                    <defs><linearGradient id="tvGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#10B981"/><stop offset="50%" stop-color="${accent}"/><stop offset="100%" stop-color="#0F172A"/></linearGradient></defs>
+                    <path d="M55 116 L45 126 M165 116 L175 126" stroke="#334155" stroke-width="5" stroke-linecap="round"/>
+                </svg>`,
+                cpu: `<svg viewBox="0 0 220 140" class="w-full h-36 drop-shadow-sm">
+                    <rect x="65" y="25" width="90" height="90" rx="10" fill="#10B981"/>
+                    <rect x="75" y="35" width="70" height="70" rx="6" fill="#CBD5E1"/>
+                    <rect x="88" y="48" width="44" height="44" rx="4" fill="#94A3B8"/>
+                    <circle cx="80" cy="100" r="3" fill="#F59E0B"/>
+                </svg>`
+            };
+            return svgs[type] || svgs.gpu;
+        }
+
+        // =========================================================================
+        // 3. CATALOGUE DE 14 PRODUITS RÉALISTES
+        // =========================================================================
+        const CATEGORIES = [
+            "Toutes",
+            "Composants PC",
+            "Écrans Gaming",
+            "Smartphones",
+            "Consoles",
+            "Audio",
+            "Périphériques",
+            "Maison & TV"
+        ];
+
+        const PRODUCTS = [
+            {
+                id: "p1",
+                name: "NVIDIA GeForce RTX 4070 Super 12 Go",
+                brand: "ASUS",
+                category: "Composants PC",
+                svgType: "gpu",
+                accent: "#10B981",
+                rating: 4.8,
+                reviews: 342,
+                oldPrice: 679.99,
+                popularity: 99,
+                specs: ["12 Go GDDR6X", "DLSS 3.5", "Ray Tracing", "Double Ventilateur"],
+                description: "Carte graphique haut de gamme idéale pour le jeu en 1440p Ultra et la création de contenu grâce à l'architecture Ada Lovelace.",
+                offers: [
+                    { merchant: "Amazon.fr", rating: 4.8, stock: "En stock", inStock: true, price: 589.99, shipping: 0 },
+                    { merchant: "TopAchat", rating: 4.7, stock: "En stock", inStock: true, price: 594.90, shipping: 4.99 },
+                    { merchant: "LDLC", rating: 4.8, stock: "En stock", inStock: true, price: 609.95, shipping: 5.95 },
+                    { merchant: "Fnac", rating: 4.5, stock: "Expédié sous 48h", inStock: true, price: 619.99, shipping: 0 },
+                    { merchant: "Cdiscount", rating: 4.2, stock: "En stock", inStock: true, price: 599.00, shipping: 6.99 }
+                ]
+            },
+            {
+                id: "p2",
+                name: "LG UltraGear 27\" OLED 1440p 240Hz",
+                brand: "LG",
+                category: "Écrans Gaming",
+                svgType: "monitor",
+                accent: "#2563EB",
+                rating: 4.9,
+                reviews: 218,
+                oldPrice: 899.00,
+                popularity: 96,
+                specs: ["Dalle OLED 27\"", "2560x1440 QHD", "240 Hz", "0.03 ms GtG", "G-Sync"],
+                description: "Moniteur gaming OLED offrant des noirs parfaits, une réactivité instantanée de 0.03 ms et une fluidité exceptionnelle à 240 Hz.",
+                offers: [
+                    { merchant: "Boulanger", rating: 4.7, stock: "En stock", inStock: true, price: 729.00, shipping: 0 },
+                    { merchant: "Amazon.fr", rating: 4.8, stock: "En stock", inStock: true, price: 739.99, shipping: 0 },
+                    { merchant: "Fnac", rating: 4.5, stock: "En stock", inStock: true, price: 749.99, shipping: 0 },
+                    { merchant: "LDLC", rating: 4.8, stock: "Expédié sous 48h", inStock: true, price: 769.95, shipping: 9.95 }
+                ]
+            },
+            {
+                id: "p3",
+                name: "Sony PlayStation 5 Slim (Édition Standard)",
+                brand: "Sony",
+                category: "Consoles",
+                svgType: "console",
+                accent: "#2563EB",
+                rating: 4.9,
+                reviews: 1240,
+                oldPrice: 549.99,
+                popularity: 100,
+                specs: ["SSD 1 To", "Lecteur Blu-ray 4K", "Manette DualSense", "4K 120Hz"],
+                description: "La console nouvelle génération de Sony dans son format affiné Slim avec 1 To de stockage SSD ultra-rapide et lecteur de disque.",
+                offers: [
+                    { merchant: "Cdiscount", rating: 4.2, stock: "En stock", inStock: true, price: 474.99, shipping: 0 },
+                    { merchant: "Amazon.fr", rating: 4.8, stock: "En stock", inStock: true, price: 479.00, shipping: 0 },
+                    { merchant: "Fnac", rating: 4.5, stock: "En stock", inStock: true, price: 489.99, shipping: 0 },
+                    { merchant: "Boulanger", rating: 4.7, stock: "En stock", inStock: true, price: 499.99, shipping: 0 },
+                    { merchant: "Rakuten", rating: 4.3, stock: "Expédié sous 48h", inStock: true, price: 469.99, shipping: 9.90 }
+                ]
+            },
+            {
+                id: "p4",
+                name: "Apple iPhone 16 Pro 256 Go Titane Naturel",
+                brand: "Apple",
+                category: "Smartphones",
+                svgType: "smartphone",
+                accent: "#6366F1",
+                rating: 4.8,
+                reviews: 610,
+                oldPrice: 1359.00,
+                popularity: 98,
+                specs: ["Écran 6.3\" 120Hz", "Puce A18 Pro", "256 Go", "Triple capteur 48 Mpx"],
+                description: "Châssis en titane, puce A18 Pro ultra-puissante et système photo professionnel avec contrôle de l'appareil photo dédié.",
+                offers: [
+                    { merchant: "Rakuten", rating: 4.3, stock: "En stock", inStock: true, price: 1189.00, shipping: 0 },
+                    { merchant: "Amazon.fr", rating: 4.8, stock: "En stock", inStock: true, price: 1229.00, shipping: 0 },
+                    { merchant: "Fnac", rating: 4.5, stock: "En stock", inStock: true, price: 1249.00, shipping: 0 },
+                    { merchant: "Boulanger", rating: 4.7, stock: "En stock", inStock: true, price: 1249.00, shipping: 0 }
+                ]
+            },
+            {
+                id: "p5",
+                name: "Sony WH-1000XM5 Casque Bluetooth ANC",
+                brand: "Sony",
+                category: "Audio",
+                svgType: "headphones",
+                accent: "#0EA5E9",
+                rating: 4.7,
+                reviews: 890,
+                oldPrice: 419.00,
+                popularity: 94,
+                specs: ["Réduction de bruit active", "Autonomie 30h", "Bluetooth Multipoint", "LDAC"],
+                description: "Référence incontournable des casques sans fil à réduction de bruit active, offrant un confort remarquable et un son haute résolution.",
+                offers: [
+                    { merchant: "Amazon.fr", rating: 4.8, stock: "En stock", inStock: true, price: 299.99, shipping: 0 },
+                    { merchant: "Boulanger", rating: 4.7, stock: "En stock", inStock: true, price: 319.99, shipping: 0 },
+                    { merchant: "Fnac", rating: 4.5, stock: "En stock", inStock: true, price: 319.99, shipping: 0 },
+                    { merchant: "Cdiscount", rating: 4.2, stock: "Expédié sous 48h", inStock: true, price: 304.99, shipping: 3.99 },
+                    { merchant: "Rakuten", rating: 4.3, stock: "En stock", inStock: true, price: 294.00, shipping: 5.99 }
+                ]
+            },
+            {
+                id: "p6",
+                name: "Logitech G Pro X Superlight 2 Sans Fil",
+                brand: "Logitech",
+                category: "Périphériques",
+                svgType: "mouse",
+                accent: "#EC4899",
+                rating: 4.8,
+                reviews: 412,
+                oldPrice: 169.99,
+                popularity: 92,
+                specs: ["60 grammes", "Capteur HERO 2", "Switchs hybrides", "Autonomie 95h"],
+                description: "Conçue avec les joueurs esport, cette souris ultra-légère de 60 g offre une précision redoutable et un polling rate jusqu'à 4000 Hz.",
+                offers: [
+                    { merchant: "Amazon.fr", rating: 4.8, stock: "En stock", inStock: true, price: 129.99, shipping: 0 },
+                    { merchant: "LDLC", rating: 4.8, stock: "En stock", inStock: true, price: 139.95, shipping: 4.95 },
+                    { merchant: "TopAchat", rating: 4.7, stock: "En stock", inStock: true, price: 134.90, shipping: 4.99 },
+                    { merchant: "Fnac", rating: 4.5, stock: "En stock", inStock: true, price: 139.99, shipping: 0 }
+                ]
+            },
+            {
+                id: "p7",
+                name: "Samsung 990 PRO 2 To SSD NVMe M.2 PCIe 4.0",
+                brand: "Samsung",
+                category: "Composants PC",
+                svgType: "ssd",
+                accent: "#F59E0B",
+                rating: 4.9,
+                reviews: 735,
+                oldPrice: 219.99,
+                popularity: 95,
+                specs: ["2 To", "Lecture 7450 Mo/s", "Écriture 6900 Mo/s", "Compatible PS5 & PC"],
+                description: "Performances extrêmes en PCIe 4.0 pour réduire les temps de chargement sur PC gaming et PlayStation 5.",
+                offers: [
+                    { merchant: "Amazon.fr", rating: 4.8, stock: "En stock", inStock: true, price: 159.99, shipping: 0 },
+                    { merchant: "TopAchat", rating: 4.7, stock: "En stock", inStock: true, price: 164.90, shipping: 3.99 },
+                    { merchant: "LDLC", rating: 4.8, stock: "En stock", inStock: true, price: 174.95, shipping: 4.95 },
+                    { merchant: "Cdiscount", rating: 4.2, stock: "En stock", inStock: true, price: 162.50, shipping: 0 }
+                ]
+            },
+            {
+                id: "p8",
+                name: "Keychron Q1 Pro Clavier Mécanique Sans Fil",
+                brand: "Keychron",
+                category: "Périphériques",
+                svgType: "keyboard",
+                accent: "#8B5CF6",
+                rating: 4.7,
+                reviews: 184,
+                oldPrice: 229.00,
+                popularity: 85,
+                specs: ["Format 75% Aluminium", "Bluetooth / Filaire", "Hot-Swappable", "ISO-FR AZERTY"],
+                description: "Clavier mécanique custom en aluminium usiné CNC avec montage Gasket, compatible Mac et Windows.",
+                offers: [
+                    { merchant: "LDLC", rating: 4.8, stock: "En stock", inStock: true, price: 199.95, shipping: 4.95 },
+                    { merchant: "Amazon.fr", rating: 4.8, stock: "Expédié sous 48h", inStock: true, price: 194.00, shipping: 0 },
+                    { merchant: "TopAchat", rating: 4.7, stock: "Rupture temporaire", inStock: false, price: 199.90, shipping: 4.99 },
+                    { merchant: "Fnac", rating: 4.5, stock: "En stock", inStock: true, price: 209.00, shipping: 0 }
+                ]
+            },
+            {
+                id: "p9",
+                name: "Samsung Galaxy S24 Ultra 256 Go Noir Titane",
+                brand: "Samsung",
+                category: "Smartphones",
+                svgType: "smartphone",
+                accent: "#3B82F6",
+                rating: 4.8,
+                reviews: 530,
+                oldPrice: 1469.00,
+                popularity: 93,
+                specs: ["Écran 6.8\" AMOLED", "S-Pen intégré", "Capteur 200 Mpx", "Galaxy AI"],
+                description: "Smartphone ultra-complet doté d'un écran antireflet exceptionnel, du stylet S-Pen et d'un zoom optique impressionnant.",
+                offers: [
+                    { merchant: "Rakuten", rating: 4.3, stock: "En stock", inStock: true, price: 969.00, shipping: 0 },
+                    { merchant: "Amazon.fr", rating: 4.8, stock: "En stock", inStock: true, price: 1049.00, shipping: 0 },
+                    { merchant: "Boulanger", rating: 4.7, stock: "En stock", inStock: true, price: 1099.00, shipping: 0 },
+                    { merchant: "Fnac", rating: 4.5, stock: "En stock", inStock: true, price: 1099.00, shipping: 0 }
+                ]
+            },
+            {
+                id: "p10",
+                name: "LG OLED55C4 Téléviseur 4K OLED 55\" (139 cm)",
+                brand: "LG",
+                category: "Maison & TV",
+                svgType: "tv",
+                accent: "#10B981",
+                rating: 4.9,
+                reviews: 312,
+                oldPrice: 1599.00,
+                popularity: 91,
+                specs: ["OLED Evo 4K", "144 Hz HDMI 2.1", "Dolby Vision & Atmos", "webOS"],
+                description: "Téléviseur 4K OLED Evo offrant une luminosité renforcée, un contraste infini et 4 ports HDMI 2.1 parfaits pour le gaming.",
+                offers: [
+                    { merchant: "Boulanger", rating: 4.7, stock: "En stock", inStock: true, price: 1190.00, shipping: 0 },
+                    { merchant: "Fnac", rating: 4.5, stock: "En stock", inStock: true, price: 1199.00, shipping: 0 },
+                    { merchant: "Amazon.fr", rating: 4.8, stock: "En stock", inStock: true, price: 1219.00, shipping: 0 },
+                    { merchant: "Cdiscount", rating: 4.2, stock: "Expédié sous 48h", inStock: true, price: 1179.00, shipping: 29.99 }
+                ]
+            },
+            {
+                id: "p11",
+                name: "AMD Ryzen 7 7800X3D Processeur AM5",
+                brand: "AMD",
+                category: "Composants PC",
+                svgType: "cpu",
+                accent: "#F97316",
+                rating: 4.9,
+                reviews: 624,
+                oldPrice: 449.99,
+                popularity: 97,
+                specs: ["8 Cœurs / 16 Threads", "Cache 3D V-Cache 96 Mo", "Socket AM5", "TDP 120W"],
+                description: "Considéré comme l'un des meilleurs processeurs gaming du marché grâce à sa mémoire cache 3D V-Cache et son efficacité énergétique.",
+                offers: [
+                    { merchant: "Amazon.fr", rating: 4.8, stock: "En stock", inStock: true, price: 379.99, shipping: 0 },
+                    { merchant: "TopAchat", rating: 4.7, stock: "En stock", inStock: true, price: 389.90, shipping: 4.99 },
+                    { merchant: "LDLC", rating: 4.8, stock: "En stock", inStock: true, price: 399.95, shipping: 4.95 },
+                    { merchant: "Cdiscount", rating: 4.2, stock: "En stock", inStock: true, price: 384.99, shipping: 0 }
+                ]
+            },
+            {
+                id: "p12",
+                name: "Apple MacBook Air 13\" M3 16 Go / 512 Go",
+                brand: "Apple",
+                category: "Maison & TV",
+                svgType: "laptop",
+                accent: "#3B82F6",
+                rating: 4.9,
+                reviews: 445,
+                oldPrice: 1529.00,
+                popularity: 90,
+                specs: ["Puce Apple M3", "16 Go RAM unifiée", "SSD 512 Go", "Autonomie 18h"],
+                description: "Ultraportable silencieux sans ventilateur alliant finesse extrême, écran Liquid Retina et performances remarquables.",
+                offers: [
+                    { merchant: "Amazon.fr", rating: 4.8, stock: "En stock", inStock: true, price: 1349.00, shipping: 0 },
+                    { merchant: "Fnac", rating: 4.5, stock: "En stock", inStock: true, price: 1369.00, shipping: 0 },
+                    { merchant: "Boulanger", rating: 4.7, stock: "En stock", inStock: true, price: 1379.00, shipping: 0 },
+                    { merchant: "LDLC", rating: 4.8, stock: "Expédié sous 48h", inStock: true, price: 1399.95, shipping: 0 }
+                ]
+            },
+            {
+                id: "p13",
+                name: "Nintendo Switch Modèle OLED Blanc",
+                brand: "Nintendo",
+                category: "Consoles",
+                svgType: "console",
+                accent: "#EF4444",
+                rating: 4.8,
+                reviews: 1580,
+                oldPrice: 349.99,
+                popularity: 89,
+                specs: ["Écran OLED 7\"", "Stockage 64 Go", "Dock avec port Ethernet", "Mode Portable & TV"],
+                description: "Profitez de vos jeux Nintendo avec des couleurs éclatantes grâce à l'écran OLED 7 pouces et son support ajustable large.",
+                offers: [
+                    { merchant: "Amazon.fr", rating: 4.8, stock: "En stock", inStock: true, price: 309.99, shipping: 0 },
+                    { merchant: "Cdiscount", rating: 4.2, stock: "En stock", inStock: true, price: 304.99, shipping: 0 },
+                    { merchant: "Fnac", rating: 4.5, stock: "En stock", inStock: true, price: 314.99, shipping: 0 },
+                    { merchant: "Boulanger", rating: 4.7, stock: "En stock", inStock: true, price: 319.99, shipping: 0 }
+                ]
+            },
+            {
+                id: "p14",
+                name: "Bose QuietComfort Ultra Écouteurs Sans Fil",
+                brand: "Bose",
+                category: "Audio",
+                svgType: "headphones",
+                accent: "#14B8A6",
+                rating: 4.6,
+                reviews: 276,
+                oldPrice: 349.95,
+                popularity: 84,
+                specs: ["Audio Immersif Bose", "ANC de pointe", "Autonomie 6h + boîtier", "IPX4"],
+                description: "Écouteurs intra-auriculaires offrant une réduction de bruit de référence et une spatialisation sonore personnalisée.",
+                offers: [
+                    { merchant: "Amazon.fr", rating: 4.8, stock: "En stock", inStock: true, price: 249.99, shipping: 0 },
+                    { merchant: "Boulanger", rating: 4.7, stock: "En stock", inStock: true, price: 259.99, shipping: 0 },
+                    { merchant: "Fnac", rating: 4.5, stock: "En stock", inStock: true, price: 269.99, shipping: 0 },
+                    { merchant: "Rakuten", rating: 4.3, stock: "Expédié sous 48h", inStock: true, price: 244.90, shipping: 4.99 }
+                ]
+            }
+        ];
+
+        // Enrichir chaque produit avec son meilleur prix, pourcentage de réduction et historique
+        PRODUCTS.forEach(p => {
+            const sortedOffers = [...p.offers].sort((a, b) => (a.price + a.shipping) - (b.price + b.shipping));
+            p.bestOffer = sortedOffers[0];
+            p.bestPrice = p.bestOffer.price + p.bestOffer.shipping;
+            p.discountPct = p.oldPrice > p.bestPrice ? Math.round(((p.oldPrice - p.bestPrice) / p.oldPrice) * 100) : 0;
+            p.hasStock = p.offers.some(o => o.inStock);
+        });
+
+        // =========================================================================
+        // 4. ÉTAT DE L'APPLICATION
+        // =========================================================================
+        const state = {
+            user: null, // { uid, name, email, isFirebase }
+            favorites: [], // array of product IDs
+            alerts: [], // array of { productId, targetPrice, createdAt }
+            filters: {
+                search: '',
+                category: 'Toutes',
+                brands: [],
+                minPrice: null,
+                maxPrice: null,
+                inStockOnly: false,
+                priceDropOnly: false,
+                sortBy: 'popularity'
+            },
+            activeProductId: null,
+            offerSort: 'total',
+            chartInstance: null,
+            currentPeriod: '30d'
+        };
+
+        // =========================================================================
+        // 5. UTILITAIRES DE FORMATAGE & TOASTS
+        // =========================================================================
+        function formatPrice(val) {
+            return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(val);
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                warning: 'bg-amber-500 text-white',
+                info: 'bg-slate-900 text-white'
+            };
+            const icons = {
+                success: '<svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>',
+                error: '<svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>',
+                warning: '<svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>',
+                info: '<svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>'
+            };
+
+            const toast = document.createElement('div');
+            toast.className = `animate-toast pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-2xl shadow-lg text-sm font-medium ${colors[type] || colors.info}`;
+            toast.innerHTML = `${icons[type] || icons.info}<span>${message}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(20px)';
+                toast.style.transition = 'all 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3800);
+        }
+
+        // =========================================================================
+        // 6. PERSISTANCE UTILISATEUR (FIRESTORE + SECOURS LOCAL)
+        // =========================================================================
+        async function loadUserData(user) {
+            if (!user) {
+                state.favorites = [];
+                state.alerts = [];
+                updateNavUI();
+                renderProducts();
+                return;
+            }
+
+            if (user.isFirebase && fbDb) {
+                try {
+                    const userDocRef = doc(fbDb, 'artifacts', appId, 'users', user.uid, 'profile', 'data');
+                    const snap = await getDoc(userDocRef);
+                    if (snap.exists()) {
+                        const data = snap.data();
+                        state.favorites = Array.isArray(data.favorites) ? data.favorites : [];
+                        state.alerts = Array.isArray(data.alerts) ? data.alerts : [];
+                    } else {
+                        state.favorites = [];
+                        state.alerts = [];
+                    }
+                } catch (e) {
+                    console.warn("Lecture Firestore impossible, chargement local.", e);
+                    loadLocalUserData(user.email);
+                }
+            } else {
+                loadLocalUserData(user.email);
+            }
+
+            updateNavUI();
+            renderProducts();
+        }
+
+        function loadLocalUserData(email) {
+            const users = safeGetStorage(LOCAL_USERS_KEY, {});
+            const u = users[email.toLowerCase()];
+            state.favorites = u && Array.isArray(u.favorites) ? u.favorites : [];
+            state.alerts = u && Array.isArray(u.alerts) ? u.alerts : [];
+        }
+
+        async function persistUserData() {
+            if (!state.user) return;
+
+            if (state.user.isFirebase && fbDb) {
+                try {
+                    const userDocRef = doc(fbDb, 'artifacts', appId, 'users', state.user.uid, 'profile', 'data');
+                    await setDoc(userDocRef, {
+                        name: state.user.name,
+                        email: state.user.email,
+                        favorites: state.favorites,
+                        alerts: state.alerts,
+                        updatedAt: new Date().toISOString()
+                    }, { merge: true });
+                } catch (e) {
+                    console.warn("Sauvegarde Firestore échouée, sauvegarde locale.", e);
+                }
+            }
+
+            // Toujours maintenir la copie locale synchronisée en secours
+            const users = safeGetStorage(LOCAL_USERS_KEY, {});
+            const key = state.user.email.toLowerCase();
+            if (!users[key]) {
+                users[key] = { name: state.user.name, email: state.user.email, password: '' };
+            }
+            users[key].favorites = state.favorites;
+            users[key].alerts = state.alerts;
+            safeSetStorage(LOCAL_USERS_KEY, users);
+        }
+
+        // =========================================================================
+        // 7. AUTHENTIFICATION (INSCRIPTION / CONNEXION / DÉCONNEXION)
+        // =========================================================================
+        window.openAuthModal = function(tab = 'login') {
+            document.getElementById('authModal').classList.remove('hidden');
+            switchAuthTab(tab);
+            hideAuthError();
+        };
+
+        window.closeAuthModal = function() {
+            document.getElementById('authModal').classList.add('hidden');
+        };
+
+        window.switchAuthTab = function(tab) {
+            hideAuthError();
+            const loginBtn = document.getElementById('tabLoginBtn');
+            const regBtn = document.getElementById('tabRegisterBtn');
+            const loginForm = document.getElementById('loginForm');
+            const regForm = document.getElementById('registerForm');
+
+            if (tab === 'login') {
+                loginBtn.className = 'py-2 text-sm font-bold rounded-lg bg-white text-slate-900 shadow-sm transition-all';
+                regBtn.className = 'py-2 text-sm font-semibold rounded-lg text-slate-500 hover:text-slate-700 transition-all';
+                loginForm.classList.remove('hidden');
+                regForm.classList.add('hidden');
+            } else {
+                regBtn.className = 'py-2 text-sm font-bold rounded-lg bg-white text-slate-900 shadow-sm transition-all';
+                loginBtn.className = 'py-2 text-sm font-semibold rounded-lg text-slate-500 hover:text-slate-700 transition-all';
+                regForm.classList.remove('hidden');
+                loginForm.classList.add('hidden');
+            }
+        };
+
+        function showAuthError(msg) {
+            const box = document.getElementById('authErrorBox');
+            box.textContent = msg;
+            box.classList.remove('hidden');
+        }
+
+        function hideAuthError() {
+            document.getElementById('authErrorBox').classList.add('hidden');
+        }
+
+        window.togglePasswordVisibility = function(inputId) {
+            const el = document.getElementById(inputId);
+            el.type = el.type === 'password' ? 'text' : 'password';
+        };
+
+        window.updatePasswordStrength = function(pwd) {
+            const bar = document.getElementById('pwdStrengthBar');
+            const text = document.getElementById('pwdStrengthText');
+            let score = 0;
+            if (pwd.length >= 6) score++;
+            if (pwd.length >= 10) score++;
+            if (/[A-Z]/.test(pwd) && /[0-9]/.test(pwd)) score++;
+            if (/[^A-Za-z0-9]/.test(pwd)) score++;
+
+            if (!pwd) {
+                bar.style.width = '0%';
+                bar.className = 'h-full bg-slate-300 transition-all duration-300';
+                text.textContent = 'Robustesse du mot de passe';
+                text.className = 'text-[11px] text-slate-400 mt-1 block';
+            } else if (score <= 1) {
+                bar.style.width = '30%';
+                bar.className = 'h-full bg-rose-500 transition-all duration-300';
+                text.textContent = 'Faible — ajoutez des chiffres ou majuscules';
+                text.className = 'text-[11px] text-rose-600 mt-1 block font-medium';
+            } else if (score === 2) {
+                bar.style.width = '65%';
+                bar.className = 'h-full bg-amber-500 transition-all duration-300';
+                text.textContent = 'Moyen — mot de passe acceptable';
+                text.className = 'text-[11px] text-amber-600 mt-1 block font-medium';
+            } else {
+                bar.style.width = '100%';
+                bar.className = 'h-full bg-emerald-500 transition-all duration-300';
+                text.textContent = 'Fort — excellent mot de passe';
+                text.className = 'text-[11px] text-emerald-600 mt-1 block font-medium';
+            }
+        };
+
+        window.handleRegister = async function(e) {
+            e.preventDefault();
+            hideAuthError();
+
+            const name = document.getElementById('regName').value.trim();
+            const email = document.getElementById('regEmail').value.trim().toLowerCase();
+            const password = document.getElementById('regPassword').value;
+            const confirm = document.getElementById('regConfirmPassword').value;
+
+            if (name.length < 2) return showAuthError("Veuillez saisir un nom ou pseudo d'au moins 2 caractères.");
+            if (password.length < 6) return showAuthError("Le mot de passe doit contenir au moins 6 caractères.");
+            if (password !== confirm) return showAuthError("Les mots de passe ne correspondent pas.");
+
+            const btn = document.getElementById('regSubmitBtn');
+            btn.disabled = true;
+            btn.textContent = "Création en cours...";
+
+            let createdWithFirebase = false;
+
+            if (useFirebase && fbAuth) {
+                try {
+                    const cred = await createUserWithEmailAndPassword(fbAuth, email, password);
+                    await updateProfile(cred.user, { displayName: name });
+                    state.user = { uid: cred.user.uid, name, email, isFirebase: true };
+                    createdWithFirebase = true;
+                } catch (err) {
+                    if (err.code === 'auth/email-already-in-use') {
+                        btn.disabled = false;
+                        btn.textContent = "Créer mon compte gratuit";
+                        return showAuthError("Cette adresse e-mail est déjà associée à un compte.");
+                    }
+                    // Si la méthode email/mot de passe n'est pas activée sur Firebase, on bascule silencieusement en local
+                    console.warn("Bascule inscription locale :", err.code);
+                }
+            }
+
+            if (!createdWithFirebase) {
+                const users = safeGetStorage(LOCAL_USERS_KEY, {});
+                if (users[email]) {
+                    btn.disabled = false;
+                    btn.textContent = "Créer mon compte gratuit";
+                    return showAuthError("Cette adresse e-mail est déjà utilisée.");
+                }
+                const uid = 'local_' + Date.now();
+                users[email] = { uid, name, email, password, favorites: [], alerts: [] };
+                safeSetStorage(LOCAL_USERS_KEY, users);
+                state.user = { uid, name, email, isFirebase: false };
+                safeSetStorage(LOCAL_SESSION_KEY, state.user);
+            }
+
+            await persistUserData();
+            updateNavUI();
+            closeAuthModal();
+            document.getElementById('registerForm').reset();
+            updatePasswordStrength('');
+            btn.disabled = false;
+            btn.textContent = "Créer mon compte gratuit";
+            showToast(`Bienvenue sur DénichePrix, ${name} !`, 'success');
+        };
+
+        window.handleLogin = async function(e) {
+            e.preventDefault();
+            hideAuthError();
+
+            const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+            const password = document.getElementById('loginPassword').value;
+            const remember = document.getElementById('loginRemember').checked;
+
+            const btn = document.getElementById('loginSubmitBtn');
+            btn.disabled = true;
+            btn.textContent = "Connexion...";
+
+            let loggedWithFirebase = false;
+
+            if (useFirebase && fbAuth) {
+                try {
+                    const cred = await signInWithEmailAndPassword(fbAuth, email, password);
+                    state.user = {
+                        uid: cred.user.uid,
+                        name: cred.user.displayName || email.split('@')[0],
+                        email: cred.user.email,
+                        isFirebase: true
+                    };
+                    loggedWithFirebase = true;
+                } catch (err) {
+                    if (err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential') {
+                        // Vérifier quand même en local au cas où le compte a été créé en mode secours
+                        const users = safeGetStorage(LOCAL_USERS_KEY, {});
+                        if (!users[email] || users[email].password !== password) {
+                            btn.disabled = false;
+                            btn.textContent = "Se connecter";
+                            return showAuthError("E-mail ou mot de passe incorrect.");
+                        }
+                    }
+                }
+            }
+
+            if (!loggedWithFirebase) {
+                const users = safeGetStorage(LOCAL_USERS_KEY, {});
+                const localUser = users[email];
+                if (!localUser || localUser.password !== password) {
+                    btn.disabled = false;
+                    btn.textContent = "Se connecter";
+                    return showAuthError("E-mail ou mot de passe incorrect. Créez un compte si vous êtes nouveau.");
+                }
+                state.user = { uid: localUser.uid, name: localUser.name, email: localUser.email, isFirebase: false };
+                if (remember) {
+                    safeSetStorage(LOCAL_SESSION_KEY, state.user);
+                }
+            }
+
+            await loadUserData(state.user);
+            closeAuthModal();
+            document.getElementById('loginForm').reset();
+            btn.disabled = false;
+            btn.textContent = "Se connecter";
+            showToast(`Ravi de vous revoir, ${state.user.name} !`, 'success');
+        };
+
+        window.handleForgotPassword = function() {
+            const email = document.getElementById('loginEmail').value.trim();
+            if (!email) {
+                showAuthError("Saisissez votre adresse e-mail ci-dessus pour recevoir un lien de réinitialisation.");
+                return;
+            }
+            hideAuthError();
+            showToast(`Un lien de réinitialisation a été envoyé à ${email}.`, 'info');
+        };
+
+        window.handleLogout = async function() {
+            if (state.user && state.user.isFirebase && fbAuth) {
+                try { await signOut(fbAuth); } catch {}
+            }
+            state.user = null;
+            state.favorites = [];
+            state.alerts = [];
+            safeSetStorage(LOCAL_SESSION_KEY, null);
+            closeAccountModal();
+            updateNavUI();
+            renderProducts();
+            showToast("Vous avez été déconnecté.", 'info');
+        };
+
+        // =========================================================================
+        // 8. INTERFACE NAVIGATION & MENU UTILISATEUR
+        // =========================================================================
+        function updateNavUI() {
+            const favCount = document.getElementById('navFavCount');
+            const alertCount = document.getElementById('navAlertCount');
+            const authContainer = document.getElementById('navAuthContainer');
+
+            favCount.textContent = state.favorites.length;
+            favCount.className = state.favorites.length > 0
+                ? 'inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-bold rounded-full bg-rose-100 text-rose-600'
+                : 'inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-bold rounded-full bg-slate-200 text-slate-700';
+
+            alertCount.textContent = state.alerts.length;
+
+            if (state.user) {
+                const initials = state.user.name.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase();
+                authContainer.innerHTML = `
+                    <div class="relative">
+                        <button onclick="toggleUserDropdown()" class="flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 transition-colors">
+                            <span class="w-7 h-7 rounded-lg bg-blue-600 text-white text-xs font-extrabold flex items-center justify-center">${initials}</span>
+                            <span class="hidden sm:inline text-sm font-semibold text-slate-800 max-w-[100px] truncate">${state.user.name}</span>
+                            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                        </button>
+                        <div id="userDropdownMenu" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-2xl shadow-xl border border-slate-200 py-1.5 z-50">
+                            <div class="px-3.5 py-2 border-b border-slate-100">
+                                <p class="text-xs font-bold text-slate-900 truncate">${state.user.name}</p>
+                                <p class="text-[11px] text-slate-400 truncate">${state.user.email}</p>
+                            </div>
+                            <button onclick="toggleUserDropdown(); openAccountModal('favorites')" class="w-full text-left px-3.5 py-2 text-sm text-slate-700 hover:bg-slate-50 font-medium flex items-center gap-2">
+                                Mon espace
+                            </button>
+                            <button onclick="toggleUserDropdown(); handleLogout()" class="w-full text-left px-3.5 py-2 text-sm text-rose-600 hover:bg-rose-50 font-medium flex items-center gap-2">
+                                Déconnexion
+                            </button>
+                        </div>
+                    </div>
+                `;
+            } else {
+                authContainer.innerHTML = `
+                    <button onclick="openAuthModal('login')" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm shadow-blue-600/20 transition-all flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                        </svg>
+                        <span class="hidden sm:inline">Connexion</span>
+                    </button>
+                `;
+            }
+        }
+
+        window.toggleUserDropdown = function() {
+            const menu = document.getElementById('userDropdownMenu');
+            if (menu) menu.classList.toggle('hidden');
+        };
+
+        // =========================================================================
+        // 9. FILTRAGE, TRI & RENDU DU CATALOGUE
+        // =========================================================================
+        function initFiltersUI() {
+            // Pills catégories
+            const pillsContainer = document.getElementById('categoryPills');
+            const catSelect = document.getElementById('filterCategorySelect');
+
+            pillsContainer.innerHTML = CATEGORIES.map(cat => `
+                <button onclick="selectCategory('${cat}')" data-cat="${cat}" class="cat-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all border ${
+                    cat === 'Toutes'
+                        ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                }">
+                    ${cat}
+                </button>
+            `).join('');
+
+            catSelect.innerHTML = CATEGORIES.map(cat => `<option value="${cat}">${cat === 'Toutes' ? 'Toutes les catégories' : cat}</option>`).join('');
+
+            // Marques uniques
+            const brands = [...new Set(PRODUCTS.map(p => p.brand))].sort();
+            const brandsContainer = document.getElementById('brandFiltersContainer');
+            brandsContainer.innerHTML = brands.map(brand => `
+                <label class="flex items-center gap-2.5 cursor-pointer group">
+                    <input type="checkbox" value="${brand}" onchange="toggleBrandFilter('${brand}')" class="brand-checkbox w-4 h-4 rounded text-blue-600 border-slate-300 focus:ring-blue-500 cursor-pointer">
+                    <span class="text-sm text-slate-600 group-hover:text-slate-900">${brand}</span>
+                </label>
+            `).join('');
+        }
+
+        window.selectCategory = function(cat) {
+            state.filters.category = cat;
+            document.getElementById('filterCategorySelect').value = cat;
+            document.querySelectorAll('.cat-pill').forEach(btn => {
+                const isSelected = btn.dataset.cat === cat;
+                btn.className = `cat-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all border ${
+                    isSelected
+                        ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                }`;
+            });
+            renderProducts();
+        };
+
+        window.toggleBrandFilter = function(brand) {
+            const idx = state.filters.brands.indexOf(brand);
+            if (idx > -1) state.filters.brands.splice(idx, 1);
+            else state.filters.brands.push(brand);
+            renderProducts();
+        };
+
+        window.clearSearch = function() {
+            document.getElementById('globalSearchInput').value = '';
+            document.getElementById('clearSearchBtn').classList.add('hidden');
+            state.filters.search = '';
+            renderProducts();
+        };
+
+        window.toggleMobileFilters = function() {
+            const sidebar = document.getElementById('filtersSidebar');
+            sidebar.classList.toggle('hidden');
+        };
+
+        window.resetAllFilters = function() {
+            state.filters = {
+                search: '',
+                category: 'Toutes',
+                brands: [],
+                minPrice: null,
+                maxPrice: null,
+                inStockOnly: false,
+                priceDropOnly: false,
+                sortBy: 'popularity'
+            };
+            document.getElementById('globalSearchInput').value = '';
+            document.getElementById('clearSearchBtn').classList.add('hidden');
+            document.getElementById('filterMinPrice').value = '';
+            document.getElementById('filterMaxPrice').value = '';
+            document.getElementById('filterInStock').checked = false;
+            document.getElementById('filterPriceDrop').checked = false;
+            document.getElementById('sortSelect').value = 'popularity';
+            document.querySelectorAll('.brand-checkbox').forEach(cb => cb.checked = false);
+            selectCategory('Toutes');
+        };
+
+        function getFilteredProducts() {
+            const f = state.filters;
+            let list = PRODUCTS.filter(p => {
+                if (f.search) {
+                    const q = f.search.toLowerCase();
+                    const hay = `${p.name} ${p.brand} ${p.category} ${p.specs.join(' ')}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                if (f.category !== 'Toutes' && p.category !== f.category) return false;
+                if (f.brands.length > 0 && !f.brands.includes(p.brand)) return false;
+                if (f.minPrice !== null && p.bestPrice < f.minPrice) return false;
+                if (f.maxPrice !== null && p.bestPrice > f.maxPrice) return false;
+                if (f.inStockOnly && !p.hasStock) return false;
+                if (f.priceDropOnly && p.discountPct <= 0) return false;
+                return true;
+            });
+
+            switch (f.sortBy) {
+                case 'price_asc': list.sort((a, b) => a.bestPrice - b.bestPrice); break;
+                case 'price_desc': list.sort((a, b) => b.bestPrice - a.bestPrice); break;
+                case 'rating': list.sort((a, b) => b.rating - a.rating); break;
+                case 'discount': list.sort((a, b) => b.discountPct - a.discountPct); break;
+                default: list.sort((a, b) => b.popularity - a.popularity);
+            }
+            return list;
+        }
+
+        function renderProducts() {
+            const grid = document.getElementById('productsGrid');
+            const empty = document.getElementById('emptyState');
+            const list = getFilteredProducts();
+
+            document.getElementById('resultsCount').textContent = list.length;
+            document.getElementById('mobileResultCount').textContent = `${list.length} produit${list.length > 1 ? 's' : ''}`;
+
+            const hasActive = state.filters.search || state.filters.category !== 'Toutes' || state.filters.brands.length > 0 || state.filters.minPrice !== null || state.filters.maxPrice !== null || state.filters.inStockOnly || state.filters.priceDropOnly;
+            document.getElementById('activeFilterBadge').classList.toggle('hidden', !hasActive);
+
+            if (list.length === 0) {
+                grid.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+
+            empty.classList.add('hidden');
+            grid.innerHTML = list.map(p => {
+                const isFav = state.favorites.includes(p.id);
+                const hasAlert = state.alerts.some(a => a.productId === p.id);
+                return `
+                <article class="bg-white rounded-2xl border border-slate-200 hover:border-blue-300 shadow-sm hover:shadow-lg transition-all duration-200 flex flex-col overflow-hidden group">
+                    <!-- Zone Visuel -->
+                    <div onclick="openProductModal('${p.id}')" class="relative bg-slate-50/80 p-5 cursor-pointer flex items-center justify-center border-b border-slate-100">
+                        ${p.discountPct > 0 ? `<span class="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-emerald-500 text-white text-xs font-extrabold shadow-sm">-${p.discountPct}%</span>` : ''}
+                        <button onclick="event.stopPropagation(); toggleFavorite('${p.id}')" class="absolute top-3 right-3 p-2 rounded-xl bg-white/90 hover:bg-white shadow-sm border border-slate-200/80 transition-transform active:scale-90" title="${isFav ? 'Retirer des favoris' : 'Ajouter aux favoris'}">
+                            <svg class="w-4 h-4 ${isFav ? 'text-rose-500 fill-rose-500' : 'text-slate-400'}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+                            </svg>
+                        </button>
+                        <div class="w-full group-hover:scale-105 transition-transform duration-300">
+                            ${getProductSVG(p.svgType, p.accent)}
+                        </div>
+                    </div>
+
+                    <!-- Zone Infos -->
+                    <div class="p-4 flex-1 flex flex-col">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-blue-600">${p.brand}</span>
+                            <div class="flex items-center gap-1 text-xs font-bold text-slate-700">
+                                <svg class="w-3.5 h-3.5 text-amber-400 fill-amber-400" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                                ${p.rating.toFixed(1)} <span class="text-slate-400 font-normal">(${p.reviews})</span>
+                            </div>
+                        </div>
+
+                        <h3 onclick="openProductModal('${p.id}')" class="font-bold text-slate-900 text-sm sm:text-base leading-snug mb-2 cursor-pointer hover:text-blue-600 transition-colors line-clamp-2">
+                            ${p.name}
+                        </h3>
+
+                        <div class="flex flex-wrap gap-1.5 mb-4">
+                            ${p.specs.slice(0, 2).map(s => `<span class="px-2 py-0.5 bg-slate-100 text-slate-600 rounded-md text-[11px] font-medium">${s}</span>`).join('')}
+                            ${hasAlert ? `<span class="px-2 py-0.5 bg-amber-100 text-amber-700 rounded-md text-[11px] font-bold">🔔 Alerte active</span>` : ''}
+                        </div>
+
+                        <div class="mt-auto pt-3 border-t border-slate-100 flex items-end justify-between gap-2">
+                            <div>
+                                <span class="text-[11px] font-medium text-slate-500 block">${p.offers.length} offres dès</span>
+                                <div class="flex items-baseline gap-2">
+                                    <span class="text-xl font-extrabold text-emerald-600">${formatPrice(p.bestPrice)}</span>
+                                    ${p.discountPct > 0 ? `<span class="text-xs text-slate-400 line-through">${formatPrice(p.oldPrice)}</span>` : ''}
+                                </div>
+                            </div>
+                            <button onclick="openProductModal('${p.id}')" class="px-3.5 py-2 bg-slate-900 hover:bg-blue-600 text-white text-xs font-bold rounded-xl transition-colors">
+                                Comparer
+                            </button>
+                        </div>
+                    </div>
+                </article>
+                `;
+            }).join('');
+        }
+
+        // =========================================================================
+        // 10. FICHE PRODUIT DÉTAILLÉE, OFFRES & GRAPHIQUE CHART.JS
+        // =========================================================================
+        window.openProductModal = function(productId) {
+            const p = PRODUCTS.find(x => x.id === productId);
+            if (!p) return;
+            state.activeProductId = productId;
+            state.offerSort = 'total';
+
+            document.getElementById('modalProductCategory').textContent = p.category;
+            document.getElementById('modalProductTitle').textContent = p.name;
+            document.getElementById('modalProductBrand').textContent = p.brand;
+            document.getElementById('modalProductDesc').textContent = p.description;
+            document.getElementById('modalProductImage').innerHTML = getProductSVG(p.svgType, p.accent);
+
+            document.getElementById('modalProductRating').innerHTML = `
+                <svg class="w-4 h-4 fill-amber-400 text-amber-400" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                <span>${p.rating.toFixed(1)}/5</span>
+                <span class="text-slate-400 font-normal text-xs">(${p.reviews} avis)</span>
+            `;
+
+            const discBadge = document.getElementById('modalProductDiscountBadge');
+            if (p.discountPct > 0) {
+                discBadge.textContent = `-${p.discountPct}% vs prix moyen`;
+                discBadge.classList.remove('hidden');
+            } else {
+                discBadge.classList.add('hidden');
+            }
+
+            document.getElementById('modalProductSpecs').innerHTML = p.specs
+                .map(s => `<span class="px-2.5 py-1 bg-slate-100 text-slate-700 rounded-lg text-xs font-medium">${s}</span>`)
+                .join('');
+
+            document.getElementById('modalBestPrice').textContent = formatPrice(p.bestPrice);
+            const oldPriceEl = document.getElementById('modalOldPrice');
+            if (p.discountPct > 0) {
+                oldPriceEl.textContent = formatPrice(p.oldPrice);
+                oldPriceEl.classList.remove('hidden');
+            } else {
+                oldPriceEl.classList.add('hidden');
+            }
+            document.getElementById('modalBestMerchant').textContent = `chez ${p.bestOffer.merchant} • ${p.bestOffer.shipping === 0 ? 'Livraison gratuite' : '+ ' + formatPrice(p.bestOffer.shipping) + ' de port'}`;
+
+            // Favoris bouton
+            updateModalFavIcon();
+
+            // Alerte prix existante
+            const existingAlert = state.alerts.find(a => a.productId === p.id);
+            const targetInput = document.getElementById('alertTargetPriceInput');
+            const alertStatus = document.getElementById('alertCurrentStatus');
+            if (existingAlert) {
+                targetInput.value = existingAlert.targetPrice;
+                alertStatus.textContent = `Alerte active : vous serez prévenu dès que le prix passe sous ${formatPrice(existingAlert.targetPrice)}.`;
+                alertStatus.classList.remove('hidden');
+            } else {
+                targetInput.value = Math.floor(p.bestPrice * 0.9);
+                alertStatus.classList.add('hidden');
+            }
+
+            renderOffersTable();
+            updatePriceChart('30d');
+
+            document.getElementById('productModal').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        };
+
+        window.closeProductModal = function() {
+            document.getElementById('productModal').classList.add('hidden');
+            document.body.style.overflow = '';
+        };
+
+        window.scrollToOffers = function() {
+            document.getElementById('offersSection').scrollIntoView({ behavior: 'smooth' });
+        };
+
+        function updateModalFavIcon() {
+            const isFav = state.favorites.includes(state.activeProductId);
+            const icon = document.getElementById('modalFavIcon');
+            icon.className = isFav ? 'w-5 h-5 text-rose-500 fill-rose-500' : 'w-5 h-5 text-slate-400';
+        }
+
+        window.toggleFavoriteFromModal = function() {
+            if (state.activeProductId) {
+                toggleFavorite(state.activeProductId);
+                updateModalFavIcon();
+            }
+        };
+
+        window.setOfferSort = function(mode) {
+            state.offerSort = mode;
+            document.getElementById('sortOffersTotal').className = mode === 'total'
+                ? 'px-3 py-1.5 rounded-lg font-semibold bg-blue-600 text-white transition-colors'
+                : 'px-3 py-1.5 rounded-lg font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors';
+            document.getElementById('sortOffersBase').className = mode === 'base'
+                ? 'px-3 py-1.5 rounded-lg font-semibold bg-blue-600 text-white transition-colors'
+                : 'px-3 py-1.5 rounded-lg font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors';
+            renderOffersTable();
+        };
+
+        function renderOffersTable() {
+            const p = PRODUCTS.find(x => x.id === state.activeProductId);
+            if (!p) return;
+
+            const offers = [...p.offers].sort((a, b) => {
+                if (state.offerSort === 'base') return a.price - b.price;
+                return (a.price + a.shipping) - (b.price + b.shipping);
+            });
+
+            const tbody = document.getElementById('modalOffersTableBody');
+            tbody.innerHTML = offers.map((o, idx) => {
+                const total = o.price + o.shipping;
+                const isBest = idx === 0;
+                return `
+                <tr class="${isBest ? 'bg-emerald-50/40' : 'bg-white'} hover:bg-slate-50 transition-colors">
+                    <td class="py-3.5 px-4">
+                        <div class="flex items-center gap-2">
+                            <span class="font-bold text-slate-900">${o.merchant}</span>
+                            ${isBest ? `<span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-700 text-[10px] font-extrabold uppercase">Meilleur prix</span>` : ''}
+                        </div>
+                        <div class="text-xs text-slate-400 mt-0.5">Note marchand : ★ ${o.rating.toFixed(1)}/5</div>
+                    </td>
+                    <td class="py-3.5 px-4">
+                        <span class="inline-flex items-center gap-1.5 text-xs font-semibold ${o.inStock ? 'text-emerald-700' : 'text-rose-600'}">
+                            <span class="w-1.5 h-1.5 rounded-full ${o.inStock ? 'bg-emerald-500' : 'bg-rose-500'}"></span>
+                            ${o.stock}
+                        </span>
+                    </td>
+                    <td class="py-3.5 px-4 text-right font-medium text-slate-700">${formatPrice(o.price)}</td>
+                    <td class="py-3.5 px-4 text-right text-xs ${o.shipping === 0 ? 'text-emerald-600 font-semibold' : 'text-slate-500'}">
+                        ${o.shipping === 0 ? 'Gratuite' : formatPrice(o.shipping)}
+                    </td>
+                    <td class="py-3.5 px-4 text-right font-extrabold text-slate-900">${formatPrice(total)}</td>
+                    <td class="py-3.5 px-4 text-right">
+                        <button onclick="showToast('Redirection vers ${o.merchant} (${formatPrice(total)})...', 'info')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold ${isBest ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-blue-600 hover:bg-blue-700 text-white'} transition-colors whitespace-nowrap">
+                            Voir l'offre ↗
+                        </button>
+                    </td>
+                </tr>
+                `;
+            }).join('');
+        }
+
+        // Génération de données réalistes d'historique de prix
+        function generatePriceHistory(basePrice, oldPrice, period) {
+            const counts = { '30d': 10, '3m': 12, '6m': 12, '1y': 12 };
+            const n = counts[period] || 10;
+            const labels = [];
+            const data = [];
+            const now = new Date();
+
+            for (let i = n - 1; i >= 0; i--) {
+                const d = new Date(now);
+                if (period === '30d') d.setDate(d.getDate() - i * 3);
+                else if (period === '3m') d.setDate(d.getDate() - i * 8);
+                else if (period === '6m') d.setDate(d.getDate() - i * 15);
+                else d.setMonth(d.getMonth() - i);
+
+                labels.push(d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' }));
+
+                if (i === 0) {
+                    data.push(Number(basePrice.toFixed(2)));
+                } else {
+                    const progress = i / n;
+                    const wave = Math.sin(i * 1.3) * (oldPrice - basePrice) * 0.25;
+                    const val = basePrice + (oldPrice - basePrice) * progress * 0.85 + wave;
+                    data.push(Number(Math.max(basePrice * 0.95, val).toFixed(2)));
+                }
+            }
+            return { labels, data };
+        }
+
+        window.updatePriceChart = function(period) {
+            state.currentPeriod = period;
+            document.querySelectorAll('.chart-period-btn').forEach(btn => {
+                const active = btn.dataset.period === period;
+                btn.className = active
+                    ? 'chart-period-btn px-3 py-1 text-xs font-semibold rounded-lg bg-blue-600 text-white'
+                    : 'chart-period-btn px-3 py-1 text-xs font-semibold rounded-lg text-slate-600 hover:bg-slate-100';
+            });
+
+            const p = PRODUCTS.find(x => x.id === state.activeProductId);
+            if (!p) return;
+
+            const { labels, data } = generatePriceHistory(p.bestPrice, p.oldPrice, period);
+            const minHist = Math.min(...data);
+            const maxHist = Math.max(...data);
+            const trend = data[data.length - 1] <= data[0] ? 'En baisse ↘' : 'En hausse ↗';
+            document.getElementById('priceHistorySummary').textContent = `Plus bas sur la période : ${formatPrice(minHist)} • Plus haut : ${formatPrice(maxHist)} • Tendance : ${trend}`;
+
+            const ctx = document.getElementById('priceHistoryChart').getContext('2d');
+            if (state.chartInstance) state.chartInstance.destroy();
+
+            state.chartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'Meilleur prix (€)',
+                        data,
+                        borderColor: '#2563EB',
+                        backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                        borderWidth: 2.5,
+                        fill: true,
+                        tension: 0.35,
+                        pointRadius: 3,
+                        pointHoverRadius: 6,
+                        pointBackgroundColor: '#2563EB'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: ctx => ` ${formatPrice(ctx.parsed.y)}`
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            grid: { color: '#E2E8F0' },
+                            ticks: {
+                                callback: val => `${val} €`,
+                                font: { size: 11 }
+                            }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { size: 11 } }
+                        }
+                    }
+                }
+            });
+        };
+
+        // =========================================================================
+        // 11. FAVORIS, ALERTES PRIX & ESPACE UTILISATEUR
+        // =========================================================================
+        window.toggleFavorite = async function(productId) {
+            if (!state.user) {
+                showToast("Connectez-vous pour enregistrer vos favoris.", 'warning');
+                openAuthModal('login');
+                return;
+            }
+            const idx = state.favorites.indexOf(productId);
+            if (idx > -1) {
+                state.favorites.splice(idx, 1);
+                showToast("Produit retiré de vos favoris.", 'info');
+            } else {
+                state.favorites.push(productId);
+                showToast("Produit ajouté à vos favoris !", 'success');
+            }
+            await persistUserData();
+            updateNavUI();
+            renderProducts();
+        };
+
+        window.savePriceAlertFromModal = async function() {
+            if (!state.user) {
+                showToast("Connectez-vous pour activer une alerte prix.", 'warning');
+                openAuthModal('login');
+                return;
+            }
+            const target = parseFloat(document.getElementById('alertTargetPriceInput').value);
+            if (isNaN(target) || target <= 0) {
+                showToast("Veuillez saisir un prix cible valide.", 'error');
+                return;
+            }
+
+            const existingIdx = state.alerts.findIndex(a => a.productId === state.activeProductId);
+            if (existingIdx > -1) {
+                state.alerts[existingIdx].targetPrice = target;
+            } else {
+                state.alerts.push({
+                    productId: state.activeProductId,
+                    targetPrice: target,
+                    createdAt: new Date().toISOString()
+                });
+            }
+
+            await persistUserData();
+            updateNavUI();
+            renderProducts();
+
+            const status = document.getElementById('alertCurrentStatus');
+            status.textContent = `Alerte active : vous serez prévenu dès que le prix passe sous ${formatPrice(target)}.`;
+            status.classList.remove('hidden');
+            showToast(`Alerte prix enregistrée à ${formatPrice(target)} !`, 'success');
+        };
+
+        window.openAccountModal = function(tab = 'favorites') {
+            if (!state.user) {
+                showToast("Connectez-vous pour accéder à votre espace personnel.", 'info');
+                openAuthModal('login');
+                return;
+            }
+            const initials = state.user.name.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase();
+            document.getElementById('accountAvatar').textContent = initials;
+            document.getElementById('accountName').textContent = state.user.name;
+            document.getElementById('accountEmail').textContent = state.user.email;
+            document.getElementById('profileNameVal').textContent = state.user.name;
+            document.getElementById('profileEmailVal').textContent = state.user.email;
+            document.getElementById('storageModeInfo').textContent = state.user.isFirebase
+                ? "Synchronisation Cloud active : vos favoris et alertes sont sauvegardés sur votre compte."
+                : "Sauvegarde locale active : vos favoris et alertes sont conservés sur cet appareil.";
+
+            switchAccountTab(tab);
+            document.getElementById('accountModal').classList.remove('hidden');
+        };
+
+        window.closeAccountModal = function() {
+            document.getElementById('accountModal').classList.add('hidden');
+        };
+
+        window.switchAccountTab = function(tab) {
+            const tabs = {
+                favorites: { btn: 'accTabFav', view: 'accountFavoritesView' },
+                alerts: { btn: 'accTabAlerts', view: 'accountAlertsView' },
+                profile: { btn: 'accTabProfile', view: 'accountProfileView' }
+            };
+            Object.entries(tabs).forEach(([key, cfg]) => {
+                const isSelected = key === tab;
+                document.getElementById(cfg.btn).className = isSelected
+                    ? 'pb-3 text-sm font-bold border-b-2 border-blue-600 text-blue-600 transition-colors'
+                    : 'pb-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition-colors';
+                document.getElementById(cfg.view).classList.toggle('hidden', !isSelected);
+            });
+
+            if (tab === 'favorites') renderAccountFavorites();
+            if (tab === 'alerts') renderAccountAlerts();
+        };
+
+        function renderAccountFavorites() {
+            const container = document.getElementById('accountFavoritesView');
+            if (state.favorites.length === 0) {
+                container.innerHTML = `<div class="text-center py-10 text-slate-400 text-sm">Vous n'avez pas encore de produits en favoris. Cliquez sur le cœur d'un produit pour l'ajouter !</div>`;
+                return;
+            }
+            container.innerHTML = state.favorites.map(id => {
+                const p = PRODUCTS.find(x => x.id === id);
+                if (!p) return '';
+                return `
+                <div class="flex items-center justify-between gap-4 p-3.5 rounded-2xl border border-slate-200 hover:bg-slate-50 transition-colors">
+                    <div class="flex items-center gap-3 min-w-0 cursor-pointer" onclick="closeAccountModal(); openProductModal('${p.id}')">
+                        <div class="w-14 h-14 rounded-xl bg-slate-100 p-1.5 flex-shrink-0 flex items-center justify-center">${getProductSVG(p.svgType, p.accent)}</div>
+                        <div class="min-w-0">
+                            <h4 class="text-sm font-bold text-slate-900 truncate">${p.name}</h4>
+                            <span class="text-xs font-extrabold text-emerald-600">${formatPrice(p.bestPrice)}</span>
+                        </div>
+                    </div>
+                    <button onclick="removeFavoriteFromAccount('${p.id}')" class="p-2 text-slate-400 hover:text-rose-600 rounded-xl hover:bg-rose-50 transition-colors" title="Retirer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                    </button>
+                </div>`;
+            }).join('');
+        }
+
+        window.removeFavoriteFromAccount = async function(id) {
+            await toggleFavorite(id);
+            renderAccountFavorites();
+        };
+
+        function renderAccountAlerts() {
+            const container = document.getElementById('accountAlertsList');
+            if (state.alerts.length === 0) {
+                container.innerHTML = `<div class="text-center py-8 text-slate-400 text-sm">Aucune alerte prix active. Ouvrez une fiche produit pour définir votre prix cible.</div>`;
+                return;
+            }
+            container.innerHTML = state.alerts.map(a => {
+                const p = PRODUCTS.find(x => x.id === a.productId);
+                if (!p) return '';
+                return `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl border border-slate-200 bg-white">
+                    <div class="min-w-0 cursor-pointer" onclick="closeAccountModal(); openProductModal('${p.id}')">
+                        <h4 class="text-sm font-bold text-slate-900 truncate">${p.name}</h4>
+                        <div class="flex items-center gap-3 mt-1 text-xs">
+                            <span class="text-slate-500">Actuel : <strong class="text-slate-800">${formatPrice(p.bestPrice)}</strong></span>
+                            <span class="text-amber-600 font-bold">Cible : ${formatPrice(a.targetPrice)}</span>
+                        </div>
+                    </div>
+                    <button onclick="deleteAlert('${a.productId}')" class="px-3 py-1.5 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-xl transition-colors self-start sm:self-center">
+                        Supprimer
+                    </button>
+                </div>`;
+            }).join('');
+        }
+
+        window.deleteAlert = async function(productId) {
+            state.alerts = state.alerts.filter(a => a.productId !== productId);
+            await persistUserData();
+            updateNavUI();
+            renderProducts();
+            renderAccountAlerts();
+            showToast("Alerte prix supprimée.", 'info');
+        };
+
+        window.simulatePriceDrop = function() {
+            if (state.alerts.length === 0) {
+                const sample = PRODUCTS[0];
+                showToast(`🔔 Alerte démo : ${sample.name} vient de passer à ${formatPrice(sample.bestPrice - 35)} chez Amazon.fr !`, 'warning');
+                return;
+            }
+            const firstAlert = state.alerts[0];
+            const p = PRODUCTS.find(x => x.id === firstAlert.productId);
+            if (p) {
+                const newPrice = Math.max(10, firstAlert.targetPrice - 5);
+                showToast(`🔔 Baisse de prix détectée ! ${p.name} est passé à ${formatPrice(newPrice)} (sous votre cible de ${formatPrice(firstAlert.targetPrice)}) !`, 'warning');
+            }
+        };
+
+        // =========================================================================
+        // 12. ÉCOUTEURS D'ÉVÉNEMENTS & DÉMARRAGE
+        // =========================================================================
+        document.getElementById('globalSearchInput').addEventListener('input', e => {
+            state.filters.search = e.target.value.trim();
+            document.getElementById('clearSearchBtn').classList.toggle('hidden', !state.filters.search);
+            renderProducts();
+        });
+
+        document.getElementById('filterCategorySelect').addEventListener('change', e => selectCategory(e.target.value));
+        document.getElementById('filterPriceDrop').addEventListener('change', e => { state.filters.priceDropOnly = e.target.checked; renderProducts(); });
+        document.getElementById('filterInStock').addEventListener('change', e => { state.filters.inStockOnly = e.target.checked; renderProducts(); });
+        document.getElementById('filterMinPrice').addEventListener('input', e => { state.filters.minPrice = e.target.value ? parseFloat(e.target.value) : null; renderProducts(); });
+        document.getElementById('filterMaxPrice').addEventListener('input', e => { state.filters.maxPrice = e.target.value ? parseFloat(e.target.value) : null; renderProducts(); });
+        document.getElementById('sortSelect').addEventListener('change', e => { state.filters.sortBy = e.target.value; renderProducts(); });
+
+        // Fermeture modales au clic sur l'arrière-plan
+        ['productModal', 'authModal', 'accountModal'].forEach(id => {
+            document.getElementById(id).addEventListener('click', e => {
+                if (e.target.id === id) {
+                    if (id === 'productModal') closeProductModal();
+                    if (id === 'authModal') closeAuthModal();
+                    if (id === 'accountModal') closeAccountModal();
+                }
+            });
+        });
+
+        // Initialisation au chargement
+        function initApp() {
+            initFiltersUI();
+            updateNavUI();
+            renderProducts();
+
+            if (useFirebase && fbAuth) {
+                onAuthStateChanged(fbAuth, async (fbUser) => {
+                    if (fbUser && fbUser.email) {
+                        state.user = {
+                            uid: fbUser.uid,
+                            name: fbUser.displayName || fbUser.email.split('@')[0],
+                            email: fbUser.email,
+                            isFirebase: true
+                        };
+                        await loadUserData(state.user);
+                    } else {
+                        const savedLocal = safeGetStorage(LOCAL_SESSION_KEY, null);
+                        if (savedLocal) {
+                            state.user = savedLocal;
+                            await loadUserData(state.user);
+                        }
+                    }
+                });
+            } else {
+                const savedLocal = safeGetStorage(LOCAL_SESSION_KEY, null);
+                if (savedLocal) {
+                    state.user = savedLocal;
+                    loadUserData(state.user);
+                }
+            }
+        }
+
+        initApp();
+    </script>
+</body>
+</html>
