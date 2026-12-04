@@ -1,179 +1,2177 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>D-nichePrix - Comparateur de prix</title>
-    <!-- Tailwind CSS pour un design moderne et rapide -->
+    <title>DénichePrix — Comparateur de prix intelligent & Alertes bons plans</title>
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Chart.js pour le graphique d'historique de prix -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <!-- FontAwesome pour les icônes -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <style>
-        .product-card:hover .product-img {
-            transform: scale(1.05);
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        display: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        darkbg: '#0B1120',
+                        darkcard: '#111827',
+                        darkelevated: '#1E293B',
+                    }
+                }
+            }
         }
-        .product-img {
-            transition: transform 0.3s ease;
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            transition: background-color 0.25s ease, color 0.25s ease;
+        }
+        h1, h2, h3, h4, .font-display {
+            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+        }
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+        /* Mesh gradient Hero */
+        .hero-mesh {
+            background-color: #ffffff;
+            background-image:
+                radial-gradient(at 15% 15%, rgba(79, 70, 229, 0.09) 0px, transparent 50%),
+                radial-gradient(at 85% 10%, rgba(16, 185, 129, 0.08) 0px, transparent 45%),
+                radial-gradient(at 60% 90%, rgba(249, 115, 22, 0.06) 0px, transparent 50%);
+        }
+        .dark .hero-mesh {
+            background-color: #0B1120;
+            background-image:
+                radial-gradient(at 15% 15%, rgba(79, 70, 229, 0.22) 0px, transparent 50%),
+                radial-gradient(at 85% 10%, rgba(16, 185, 129, 0.14) 0px, transparent 45%),
+                radial-gradient(at 60% 90%, rgba(249, 115, 22, 0.1) 0px, transparent 50%);
+        }
+        /* Scrollbars */
+        ::-webkit-scrollbar { width: 7px; height: 7px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 99px; }
+        .dark ::-webkit-scrollbar-thumb { background: #334155; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Animations */
+        @keyframes slideInRight {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        @keyframes fadeInScale {
+            from { transform: scale(0.96); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+        @keyframes heartPop {
+            0% { transform: scale(1); }
+            40% { transform: scale(1.3); }
+            100% { transform: scale(1); }
+        }
+        .animate-toast { animation: slideInRight 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .animate-modal { animation: fadeInScale 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .animate-bar { animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .heart-pop { animation: heartPop 0.35s ease; }
+
+        /* Range slider custom */
+        input[type="range"] {
+            accent-color: #4F46E5;
         }
     </style>
 </head>
-<body class="bg-gray-50 text-gray-800 font-sans min-h-screen flex flex-col">
+<body class="bg-[#F8FAFC] dark:bg-darkbg text-slate-900 dark:text-slate-100 min-h-screen flex flex-col antialiased selection:bg-indigo-500/20 selection:text-indigo-600">
 
-    <!-- HEADER / NAVIGATION -->
-    <header class="bg-slate-900 text-white sticky top-0 z-50 shadow-md">
-        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-4">
-            <!-- Logo -->
-            <a href="#" onclick="showHome()" class="flex items-center gap-2 text-2xl font-bold tracking-tight hover:opacity-90">
-                <span class="text-amber-500 text-3xl"><i class="fa-solid fa-magnifying-glass-chart"></i></span>
-                D-<span class="text-amber-500">niche</span>Prix
-            </a>
-
-            <!-- Barre de Recherche -->
-            <div class="flex-1 max-w-2xl min-w-[280px] relative">
-                <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400">
-                    <i class="fa-solid fa-magnifying-glass"></i>
-                </span>
-                <input type="text" id="searchInput" oninput="filterProducts()" placeholder="Rechercher un produit, une marque, un modèle..." class="w-full bg-slate-800 text-white placeholder-gray-400 rounded-lg pl-10 pr-4 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500 border border-slate-700">
-            </div>
-
-            <!-- Espace Membre / Action -->
-            <div class="flex items-center gap-4">
-                <button onclick="toggleFavorites()" class="hover:text-amber-400 flex items-center gap-1.5 font-medium">
-                    <i class="fa-regular fa-star text-lg"></i> <span class="hidden sm:inline">Favoris</span> (<span id="favCount">0</span>)
+    <!-- ==================== HEADER STICKY GLASSMORPHISM ==================== -->
+    <header class="sticky top-0 z-40 bg-white/80 dark:bg-darkbg/80 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16 gap-3 sm:gap-5">
+                <!-- Logo -->
+                <button onclick="resetAllFilters()" class="flex items-center gap-2.5 flex-shrink-0 group focus:outline-none">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 via-indigo-500 to-violet-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/25 group-hover:scale-105 transition-transform">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/>
+                        </svg>
+                    </div>
+                    <div class="text-left hidden sm:block">
+                        <span class="font-display text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">Déniche<span class="text-indigo-600 dark:text-indigo-400">Prix</span></span>
+                        <span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 -mt-1">Comparateur 2026</span>
+                    </div>
                 </button>
-                <div id="userSection" class="flex items-center gap-2">
-                    <button onclick="openAuthModal()" class="bg-amber-500 hover:bg-amber-600 text-slate-900 font-semibold px-4 py-2 rounded-lg transition-all flex items-center gap-2">
-                        <i class="fa-regular fa-user"></i> <span class="hidden sm:inline">Connexion / Inscription</span>
+
+                <!-- Barre de recherche intelligente avec autocomplétion -->
+                <div class="flex-1 max-w-2xl relative" id="searchWrapper">
+                    <div class="relative flex items-center">
+                        <svg class="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                        </svg>
+                        <input
+                            type="text"
+                            id="globalSearchInput"
+                            autocomplete="off"
+                            placeholder="Rechercher RTX 5070, PS5 Pro, OLED 240Hz, AirPods 4..."
+                            class="w-full pl-10 pr-10 py-2.5 bg-slate-100/90 dark:bg-slate-800/80 hover:bg-slate-200/60 dark:hover:bg-slate-800 focus:bg-white dark:focus:bg-slate-900 border border-transparent focus:border-indigo-500 rounded-xl text-sm text-slate-900 dark:text-white placeholder-slate-400 transition-all focus:outline-none focus:ring-4 focus:ring-indigo-500/15"
+                        >
+                        <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                        </button>
+                    </div>
+                    <!-- Dropdown Autocomplétion -->
+                    <div id="searchAutocomplete" class="hidden absolute left-0 right-0 mt-2 bg-white dark:bg-darkcard rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700/80 overflow-hidden z-50">
+                        <!-- Injecté par JS -->
+                    </div>
+                </div>
+
+                <!-- Actions Droite -->
+                <div class="flex items-center gap-1 sm:gap-2 flex-shrink-0">
+                    <!-- Toggle Dark Mode -->
+                    <button onclick="toggleDarkMode()" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" title="Changer de thème">
+                        <svg id="iconSun" class="hidden w-5 h-5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+                        </svg>
+                        <svg id="iconMoon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+                        </svg>
                     </button>
+
+                    <!-- Cloche Notifications / Alertes -->
+                    <button onclick="openAccountModal('alerts')" class="relative p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" title="Alertes Prix & Notifications">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                        </svg>
+                        <span id="navBellBadge" class="hidden absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 text-[10px] font-bold rounded-full bg-orange-500 text-white flex items-center justify-center ring-2 ring-white dark:ring-darkbg tabular-nums">0</span>
+                    </button>
+
+                    <!-- Favoris -->
+                    <button onclick="openAccountModal('favorites')" class="relative p-2 sm:px-3 sm:py-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-1.5 text-sm font-medium" title="Mes Favoris">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+                        </svg>
+                        <span id="navFavCount" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-bold rounded-full bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 tabular-nums">0</span>
+                    </button>
+
+                    <!-- Auth / Profil -->
+                    <div id="navAuthContainer" class="relative"></div>
                 </div>
-            </div>
-        </div>
-        
-        <!-- Catégories & Démo rapide -->
-        <div class="bg-slate-800 border-t border-slate-700">
-            <div class="max-w-7xl mx-auto px-4 py-2 flex items-center justify-between overflow-x-auto text-sm gap-4 scrollbar-none">
-                <div class="flex gap-4 whitespace-nowrap" id="categoryMenu">
-                    <button onclick="setCategory('tous')" class="text-amber-400 font-bold hover:text-amber-500">Tous les rayons</button>
-                    <button onclick="setCategory('smartphone')" class="text-gray-300 hover:text-white">Téléphonie</button>
-                    <button onclick="setCategory('gaming')" class="text-gray-300 hover:text-white">Gaming & Consoles</button>
-                    <button onclick="setCategory('informatique')" class="text-gray-300 hover:text-white">Informatique & Composants</button>
-                    <button onclick="setCategory('audio')" class="text-gray-300 hover:text-white">Image & Son</button>
-                    <button onclick="setCategory('objets-connectes')" class="text-gray-300 hover:text-white">Objets connectés</button>
-                </div>
-                <button onclick="simulatePriceDrop()" class="bg-red-500/20 hover:bg-red-500/40 text-red-400 border border-red-500/30 font-bold text-xs px-3 py-1 rounded transition whitespace-nowrap animate-pulse">
-                    ⚡ Tester baisse de prix
-                </button>
             </div>
         </div>
     </header>
 
-    <!-- MAIN CONTAINER -->
-    <main class="max-w-7xl mx-auto px-4 py-6 flex-1 w-full flex flex-col md:flex-row gap-6">
-        
-        <!-- SIDEBAR FILTRES (Seulement en vue Accueil) -->
-        <aside id="sidebar" class="w-full md:w-64 shrink-0 flex flex-col gap-5">
-            <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex flex-col gap-4 sticky top-24">
-                <div class="flex justify-between items-center pb-2 border-b">
-                    <h3 class="font-bold text-lg text-slate-800"><i class="fa-solid fa-sliders mr-2"></i>Filtres</h3>
-                    <button onclick="resetFilters()" class="text-xs text-amber-600 hover:text-amber-700 font-semibold">Réinitialiser</button>
+    <!-- ==================== HERO SECTION ==================== -->
+    <section class="hero-mesh border-b border-slate-200/80 dark:border-slate-800/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-6">
+            <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+                <div class="max-w-2xl">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-200/70 dark:border-indigo-500/20 text-indigo-700 dark:text-indigo-300 text-xs font-semibold mb-3">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        Prix vérifiés en direct sur 8 marchands français
+                    </div>
+                    <h1 class="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight">
+                        Achetez au <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-violet-600 dark:from-indigo-400 dark:to-violet-400">meilleur prix</span>, au bon moment.
+                    </h1>
+                    <p class="text-sm sm:text-base text-slate-500 dark:text-slate-400 mt-2">
+                        Comparez instantanément les offres tech & gaming, suivez l'historique sur 1 an et recevez des alertes dès qu'un tarif chute.
+                    </p>
                 </div>
 
-                <!-- Tri -->
-                <div>
-                    <label class="block font-semibold text-sm text-slate-700 mb-2">Trier par</label>
-                    <select id="sortSelect" onchange="filterProducts()" class="w-full bg-gray-50 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
-                        <option value="populaire">Les plus populaires</option>
-                        <option value="prix-asc">Prix : croissant</option>
-                        <option value="prix-desc">Prix : décroissant</option>
-                        <option value="rabais">Meilleures baisses (%)</option>
-                        <option value="avis">Mieux notés</option>
-                    </select>
+                <!-- Statistiques clés -->
+                <div class="flex items-center gap-4 sm:gap-6 bg-white/80 dark:bg-darkcard/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-800 rounded-2xl px-5 py-3.5 shadow-sm">
+                    <div>
+                        <span class="block text-lg sm:text-xl font-extrabold font-display text-slate-900 dark:text-white tabular-nums">16</span>
+                        <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Produits phares</span>
+                    </div>
+                    <div class="w-px h-8 bg-slate-200 dark:bg-slate-700"></div>
+                    <div>
+                        <span class="block text-lg sm:text-xl font-extrabold font-display text-emerald-600 dark:text-emerald-400 tabular-nums">-22%</span>
+                        <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Économie moy.</span>
+                    </div>
+                    <div class="w-px h-8 bg-slate-200 dark:bg-slate-700"></div>
+                    <div>
+                        <span class="block text-lg sm:text-xl font-extrabold font-display text-indigo-600 dark:text-indigo-400 tabular-nums">8</span>
+                        <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Marchands FR</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recherches tendances cliquables -->
+            <div class="mt-5 flex items-center gap-2 flex-wrap">
+                <span class="text-xs font-semibold text-slate-400 mr-1">Tendances :</span>
+                <button onclick="applyTrendingSearch('RTX 5070')" class="px-3 py-1 rounded-full text-xs font-semibold bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">🔥 RTX 5070</button>
+                <button onclick="applyTrendingSearch('OLED 240Hz')" class="px-3 py-1 rounded-full text-xs font-semibold bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">Écran OLED 240Hz</button>
+                <button onclick="applyTrendingSearch('PS5 Pro')" class="px-3 py-1 rounded-full text-xs font-semibold bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">PS5 Pro</button>
+                <button onclick="applyTrendingSearch('AirPods 4')" class="px-3 py-1 rounded-full text-xs font-semibold bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">AirPods 4</button>
+                <button onclick="applyTrendingSearch('Ryzen 7 9800X3D')" class="px-3 py-1 rounded-full text-xs font-semibold bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">Ryzen 7 9800X3D</button>
+                <button onclick="applyTrendingSearch('Clavier')" class="px-3 py-1 rounded-full text-xs font-semibold bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">Clavier Mécanique</button>
+            </div>
+
+            <!-- Bande horizontale des catégories avec icônes -->
+            <div id="categoryPills" class="mt-5 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+        </div>
+    </section>
+
+    <!-- ==================== SECTION BAISSES HISTORIQUES & OFFRES FLASH ==================== -->
+    <section id="flashDealsSection" class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+        <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-orange-500 animate-ping"></span>
+                <h2 class="font-display text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">Baisses Historiques & Offres Flash</h2>
+            </div>
+            <button onclick="filterHistoricLows()" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Voir tout →</button>
+        </div>
+        <div id="flashDealsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
+    </section>
+
+    <!-- ==================== CONTENU PRINCIPAL (FILTRES + CATALOGUE) ==================== -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <!-- Bouton filtres mobile -->
+        <div class="lg:hidden mb-4 flex items-center justify-between gap-3">
+            <button onclick="toggleMobileFilters()" class="flex items-center gap-2 px-4 py-2.5 bg-white dark:bg-darkcard border border-slate-200 dark:border-slate-800 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-200 shadow-sm">
+                <svg class="w-4 h-4 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/></svg>
+                Filtres avancés
+            </button>
+            <span id="mobileResultCount" class="text-sm font-semibold text-slate-500 dark:text-slate-400 tabular-nums">16 produits</span>
+        </div>
+
+        <div class="flex flex-col lg:flex-row gap-6 items-start">
+            <!-- Sidebar Filtres -->
+            <aside id="filtersSidebar" class="hidden lg:block w-full lg:w-64 xl:w-72 flex-shrink-0 bg-white dark:bg-darkcard rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm sticky top-20">
+                <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
+                    <h2 class="font-display font-bold text-slate-900 dark:text-white flex items-center gap-2 text-sm">
+                        <svg class="w-4 h-4 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+                        Filtres avancés
+                    </h2>
+                    <button onclick="resetAllFilters()" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Réinitialiser</button>
+                </div>
+
+                <!-- Filtres rapides -->
+                <div class="space-y-2.5 mb-5 pb-5 border-b border-slate-100 dark:border-slate-800">
+                    <label class="flex items-center justify-between cursor-pointer group">
+                        <span class="flex items-center gap-2.5 text-sm text-slate-700 dark:text-slate-300 group-hover:text-slate-900 dark:group-hover:text-white">
+                            <input type="checkbox" id="filterHistoricLow" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300 dark:border-slate-600 dark:bg-slate-800 cursor-pointer">
+                            Plus bas historique
+                        </span>
+                        <span class="px-1.5 py-0.5 text-[10px] font-bold bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 rounded">TOP</span>
+                    </label>
+                    <label class="flex items-center gap-2.5 cursor-pointer group text-sm text-slate-700 dark:text-slate-300">
+                        <input type="checkbox" id="filterInStock" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300 dark:border-slate-600 dark:bg-slate-800 cursor-pointer">
+                        En stock uniquement
+                    </label>
+                    <label class="flex items-center gap-2.5 cursor-pointer group text-sm text-slate-700 dark:text-slate-300">
+                        <input type="checkbox" id="filterFreeShipping" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300 dark:border-slate-600 dark:bg-slate-800 cursor-pointer">
+                        Livraison gratuite
+                    </label>
+                    <label class="flex items-center gap-2.5 cursor-pointer group text-sm text-slate-700 dark:text-slate-300">
+                        <input type="checkbox" id="filterRating45" class="w-4 h-4 rounded text-amber-500 focus:ring-amber-500 border-slate-300 dark:border-slate-600 dark:bg-slate-800 cursor-pointer">
+                        Note 4.5★ et plus
+                    </label>
+                </div>
+
+                <!-- Slider Budget Max -->
+                <div class="mb-5 pb-5 border-b border-slate-100 dark:border-slate-800">
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Budget max</label>
+                        <span id="maxPriceLabel" class="text-sm font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">2 000 €</span>
+                    </div>
+                    <input type="range" id="filterMaxPriceSlider" min="100" max="2000" step="50" value="2000" class="w-full cursor-pointer">
+                    <div class="flex justify-between text-[10px] text-slate-400 mt-1 tabular-nums">
+                        <span>100 €</span>
+                        <span>1 000 €</span>
+                        <span>2 000 €</span>
+                    </div>
                 </div>
 
                 <!-- Marques -->
                 <div>
-                    <label class="block font-semibold text-sm text-slate-700 mb-2">Marques populaires</label>
-                    <div class="flex flex-col gap-2 max-h-40 overflow-y-auto pr-1 text-sm text-gray-600" id="brandFilters">
-                        <!-- Généré dynamiquement -->
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2.5">Marques</label>
+                    <div id="brandFiltersContainer" class="space-y-2 max-h-52 overflow-y-auto pr-1"></div>
+                </div>
+            </aside>
+
+            <!-- Zone Catalogue -->
+            <div class="flex-1 w-full">
+                <!-- Barre de tri -->
+                <div class="bg-white dark:bg-darkcard rounded-2xl border border-slate-200/80 dark:border-slate-800 px-4 py-3 mb-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="text-sm text-slate-600 dark:text-slate-300 flex items-center gap-2">
+                        <span><strong id="resultsCount" class="text-slate-900 dark:text-white tabular-nums">16</strong> produits</span>
+                        <span id="activeFilterBadge" class="hidden text-[11px] font-semibold text-indigo-600 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-500/15 px-2.5 py-0.5 rounded-full">Filtres actifs</span>
+                    </div>
+                    <div class="flex items-center gap-2.5">
+                        <label for="sortSelect" class="text-xs font-semibold text-slate-500 dark:text-slate-400 whitespace-nowrap">Trier par :</label>
+                        <select id="sortSelect" class="text-sm font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 focus:outline-none focus:border-indigo-500 cursor-pointer">
+                            <option value="popularity">Popularité</option>
+                            <option value="price_asc">Prix croissant</option>
+                            <option value="price_desc">Prix décroissant</option>
+                            <option value="discount">Plus forte baisse</option>
+                            <option value="rating">Meilleure note</option>
+                        </select>
                     </div>
                 </div>
 
-                <!-- Budget -->
-                <div>
-                    <label class="block font-semibold text-sm text-slate-700 mb-2">Budget maximum</label>
-                    <div class="flex items-center gap-2">
-                        <input type="range" id="priceRange" min="10" max="2000" value="2000" oninput="updateBudgetLabel(this.value); filterProducts()" class="w-full accent-amber-500">
-                        <span id="priceLabel" class="text-sm font-bold bg-amber-100 text-amber-800 px-2 py-1 rounded">2000€</span>
+                <!-- Grille Produits -->
+                <div id="productsGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5"></div>
+
+                <!-- État Vide -->
+                <div id="emptyState" class="hidden bg-white dark:bg-darkcard rounded-2xl border border-slate-200 dark:border-slate-800 p-12 text-center shadow-sm">
+                    <div class="w-16 h-16 mx-auto bg-slate-100 dark:bg-slate-800 rounded-2xl flex items-center justify-center text-slate-400 mb-4">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                     </div>
-                </div>
-
-                <!-- Disponibilité / Alertes -->
-                <div class="flex flex-col gap-2 pt-2 border-t">
-                    <label class="inline-flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
-                        <input type="checkbox" id="promoOnly" onchange="filterProducts()" class="rounded accent-amber-500 text-white">
-                        <span>📉 Uniquement en baisse</span>
-                    </label>
-                    <label class="inline-flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
-                        <input type="checkbox" id="inStockOnly" onchange="filterProducts()" class="rounded accent-amber-500 text-white">
-                        <span>⚡ Uniquement en stock</span>
-                    </label>
+                    <h3 class="font-display text-lg font-bold text-slate-900 dark:text-white mb-1">Aucun produit trouvé</h3>
+                    <p class="text-sm text-slate-500 dark:text-slate-400 mb-5">Essayez d'augmenter le budget ou de réinitialiser vos filtres.</p>
+                    <button onclick="resetAllFilters()" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl shadow-sm transition-colors">Réinitialiser les filtres</button>
                 </div>
             </div>
-        </aside>
+        </div>
+    </main>
 
-        <!-- SECTIONS DE CONTENU -->
-        <section class="flex-1">
-            <!-- Accueil : Grille de Produits -->
-            <div id="homeSection" class="flex flex-col gap-6">
-                <div class="flex flex-wrap justify-between items-center gap-2">
-                    <h2 class="text-2xl font-bold text-slate-800" id="sectionTitle">Les meilleures offres du moment</h2>
-                    <span id="resultsCount" class="text-sm text-gray-500 font-medium">14 produits trouvés</span>
-                </div>
-
-                <div id="productsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                    <!-- Généré dynamiquement -->
-                </div>
+    <!-- ==================== BARRE FLOTTANTE COMPARATEUR CÔTE À CÔTE ==================== -->
+    <div id="compareFloatingBar" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-40 w-[94%] max-w-2xl">
+        <div class="animate-bar bg-slate-900/95 dark:bg-slate-800/95 backdrop-blur-xl text-white rounded-2xl shadow-2xl border border-slate-700/80 px-4 py-3 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3 overflow-x-auto no-scrollbar">
+                <span class="text-xs font-bold uppercase tracking-wider text-indigo-400 whitespace-nowrap">Comparer (<span id="compareCount">0</span>/3)</span>
+                <div id="compareBarItems" class="flex items-center gap-2"></div>
             </div>
-
-            <!-- Fiche Produit Détaillée -->
-            <div id="detailSection" class="hidden flex flex-col gap-8 bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
-                <!-- Retour -->
-                <button onclick="showHome()" class="self-start text-gray-600 hover:text-slate-900 flex items-center gap-1.5 font-semibold transition">
-                    <i class="fa-solid fa-arrow-left"></i> Retour aux résultats
+            <div class="flex items-center gap-2 flex-shrink-0">
+                <button onclick="clearCompare()" class="px-2.5 py-1.5 text-xs font-semibold text-slate-400 hover:text-white transition-colors">Vider</button>
+                <button onclick="openCompareModal()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl shadow-md transition-colors whitespace-nowrap">
+                    Comparer →
                 </button>
+            </div>
+        </div>
+    </div>
 
-                <div class="flex flex-col lg:flex-row gap-8">
-                    <!-- Visuels -->
-                    <div class="lg:w-1/2 flex flex-col gap-4">
-                        <div class="bg-white border rounded-2xl p-6 aspect-square flex items-center justify-center relative shadow-inner overflow-hidden">
-                            <span id="detailBadge" class="hidden absolute top-4 left-4 bg-red-500 text-white text-xs font-extrabold px-3 py-1 rounded-full uppercase tracking-wider">📉 Grosse Baisse</span>
-                            <img id="detailImg" src="" alt="Produit" class="max-h-[340px] w-auto object-contain">
+    <!-- ==================== FOOTER ==================== -->
+    <footer class="bg-white dark:bg-darkcard border-t border-slate-200/80 dark:border-slate-800 mt-14">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 dark:text-slate-400">
+            <div class="flex items-center gap-2">
+                <span class="font-display font-extrabold text-slate-900 dark:text-white">Déniche<span class="text-indigo-600 dark:text-indigo-400">Prix</span></span>
+                <span>•</span>
+                <span>Comparateur indépendant Tech & Gaming</span>
+            </div>
+            <div class="text-xs flex items-center gap-3">
+                <span>Prix TTC indicatifs en €</span>
+                <span>•</span>
+                <span>© 2026 DénichePrix</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ==================== MODALE FICHE PRODUIT DÉTAILLÉE ==================== -->
+    <div id="productModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/70 backdrop-blur-sm p-2 sm:p-5 flex items-start justify-center">
+        <div class="animate-modal bg-white dark:bg-darkcard w-full max-w-5xl rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 my-4 overflow-hidden">
+            <!-- Header Modale -->
+            <div class="sticky top-0 z-10 bg-white/95 dark:bg-darkcard/95 backdrop-blur-md px-5 sm:px-7 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span id="modalProductCategory" class="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 text-xs font-bold flex-shrink-0">Catégorie</span>
+                    <h2 id="modalProductTitle" class="font-display text-base sm:text-lg font-extrabold text-slate-900 dark:text-white truncate">Produit</h2>
+                </div>
+                <div class="flex items-center gap-2 flex-shrink-0">
+                    <button id="modalFavBtn" onclick="toggleFavoriteFromModal()" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors" title="Favoris">
+                        <svg id="modalFavIcon" class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+                    </button>
+                    <button onclick="closeProductModal()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Synthèse Produit -->
+            <div class="p-5 sm:p-7 border-b border-slate-100 dark:border-slate-800">
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                    <div id="modalProductImage" class="md:col-span-5 bg-slate-50 dark:bg-slate-900/70 rounded-2xl border border-slate-100 dark:border-slate-800 p-6 flex items-center justify-center min-h-[220px]"></div>
+                    <div class="md:col-span-7 space-y-4">
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <span id="modalProductBrand" class="text-xs font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">MARQUE</span>
+                            <span id="modalProductRating" class="flex items-center gap-1 text-sm font-bold text-amber-500"></span>
+                            <span id="modalHistoricBadge" class="hidden px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-xs font-bold">✨ Plus bas historique</span>
+                        </div>
+
+                        <p id="modalProductDesc" class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+
+                        <!-- Indicateur "Bon moment pour acheter ?" -->
+                        <div id="buyTimingBox" class="rounded-2xl p-3.5 border flex items-center gap-3"></div>
+
+                        <!-- Prix + Alerte rapide -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div class="bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 rounded-2xl p-4">
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Meilleur prix</span>
+                                <div class="flex items-baseline gap-2 mt-0.5">
+                                    <span id="modalBestPrice" class="font-display text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">0 €</span>
+                                    <span id="modalOldPrice" class="text-xs text-slate-400 line-through tabular-nums hidden"></span>
+                                </div>
+                                <span id="modalBestMerchant" class="text-xs text-slate-500 dark:text-slate-400 block mt-0.5"></span>
+                            </div>
+
+                            <!-- Alerte Prix -->
+                            <div class="bg-amber-50/70 dark:bg-amber-500/10 border border-amber-200/80 dark:border-amber-500/25 rounded-2xl p-4 flex flex-col justify-between">
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <span class="text-xs font-bold text-amber-900 dark:text-amber-300">🔔 Alerte baisse de prix</span>
+                                    <span id="alertTargetPreview" class="text-xs font-extrabold text-amber-700 dark:text-amber-400 tabular-nums"></span>
+                                </div>
+                                <input type="range" id="alertTargetSlider" class="w-full mb-2 cursor-pointer">
+                                <div class="flex gap-2">
+                                    <input type="number" id="alertTargetInput" class="w-24 px-2.5 py-1.5 text-xs font-bold bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-500/40 rounded-lg focus:outline-none tabular-nums">
+                                    <button onclick="savePriceAlertFromModal()" class="flex-1 py-1.5 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-lg transition-colors">Activer</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Onglets Fiche Produit -->
+            <div class="px-5 sm:px-7 border-b border-slate-200 dark:border-slate-800 flex items-center gap-6 overflow-x-auto no-scrollbar">
+                <button onclick="switchProductTab('offers')" id="ptab-offers" class="py-3.5 text-sm font-bold border-b-2 border-indigo-600 text-indigo-600 dark:text-indigo-400 whitespace-nowrap">Offres (<span id="ptabOffersCount">0</span>)</button>
+                <button onclick="switchProductTab('history')" id="ptab-history" class="py-3.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 whitespace-nowrap">Historique des prix</button>
+                <button onclick="switchProductTab('specs')" id="ptab-specs" class="py-3.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 whitespace-nowrap">Fiche technique</button>
+                <button onclick="switchProductTab('reviews')" id="ptab-reviews" class="py-3.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 whitespace-nowrap">Avis vérifiés (<span id="ptabReviewsCount">0</span>)</button>
+            </div>
+
+            <!-- Contenu des Onglets -->
+            <div class="p-5 sm:p-7">
+                <!-- TAB 1: OFFRES -->
+                <div id="pview-offers" class="space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Classement indépendant des marchands partenaires vérifiés.</p>
+                        <label class="inline-flex items-center gap-2.5 cursor-pointer select-none bg-slate-100 dark:bg-slate-800 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200">
+                            <input type="checkbox" id="toggleIncludeShipping" checked onchange="renderOffersTable()" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer">
+                            Inclure les frais de livraison
+                        </label>
+                    </div>
+                    <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-2xl">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 dark:bg-slate-900/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                    <th class="py-3 px-4">Marchand</th>
+                                    <th class="py-3 px-4">Livraison</th>
+                                    <th class="py-3 px-4 text-right">Prix</th>
+                                    <th class="py-3 px-4 text-right">Port</th>
+                                    <th class="py-3 px-4 text-right">Total</th>
+                                    <th class="py-3 px-4 text-right"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="modalOffersTableBody" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- TAB 2: HISTORIQUE DES PRIX -->
+                <div id="pview-history" class="hidden space-y-5">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="p-4 rounded-2xl bg-emerald-50/70 dark:bg-emerald-500/10 border border-emerald-200/70 dark:border-emerald-500/20">
+                            <span class="text-xs font-semibold text-emerald-700 dark:text-emerald-400">Prix le plus bas</span>
+                            <p id="kpiMinPrice" class="font-display text-xl font-extrabold text-slate-900 dark:text-white mt-0.5 tabular-nums">-- €</p>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800">
+                            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Prix moyen</span>
+                            <p id="kpiAvgPrice" class="font-display text-xl font-extrabold text-slate-900 dark:text-white mt-0.5 tabular-nums">-- €</p>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-rose-50/60 dark:bg-rose-500/10 border border-rose-200/70 dark:border-rose-500/20">
+                            <span class="text-xs font-semibold text-rose-700 dark:text-rose-400">Prix le plus haut</span>
+                            <p id="kpiMaxPrice" class="font-display text-xl font-extrabold text-slate-900 dark:text-white mt-0.5 tabular-nums">-- €</p>
+                        </div>
+                    </div>
+                    <div class="bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5">
+                        <div class="flex items-center justify-between gap-3 mb-4">
+                            <span class="text-sm font-bold text-slate-900 dark:text-white">Évolution tarifaire</span>
+                            <div class="flex items-center gap-1 bg-white dark:bg-darkcard p-1 rounded-xl border border-slate-200 dark:border-slate-700">
+                                <button onclick="updatePriceChart('30d')" data-period="30d" class="chart-period-btn px-3 py-1 text-xs font-bold rounded-lg bg-indigo-600 text-white">30J</button>
+                                <button onclick="updatePriceChart('3m')" data-period="3m" class="chart-period-btn px-3 py-1 text-xs font-semibold rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-white">3M</button>
+                                <button onclick="updatePriceChart('6m')" data-period="6m" class="chart-period-btn px-3 py-1 text-xs font-semibold rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-white">6M</button>
+                                <button onclick="updatePriceChart('1y')" data-period="1y" class="chart-period-btn px-3 py-1 text-xs font-semibold rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-white">1A</button>
+                            </div>
+                        </div>
+                        <div class="relative h-64 w-full">
+                            <canvas id="priceHistoryChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 3: FICHE TECHNIQUE -->
+                <div id="pview-specs" class="hidden">
+                    <div id="modalSpecsTable" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+                </div>
+
+                <!-- TAB 4: AVIS VÉRIFIÉS -->
+                <div id="pview-reviews" class="hidden space-y-5">
+                    <!-- Formulaire nouvel avis -->
+                    <form id="reviewForm" onsubmit="handlePostReview(event)" class="bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h4 class="text-sm font-bold text-slate-900 dark:text-white">Donner votre avis</h4>
+                            <div class="flex items-center gap-1" id="reviewStarPicker">
+                                <!-- 5 étoiles cliquables -->
+                            </div>
+                        </div>
+                        <textarea id="reviewCommentInput" rows="2" required placeholder="Partagez votre expérience avec ce produit..." class="w-full px-3.5 py-2 text-sm bg-white dark:bg-darkcard border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-indigo-500"></textarea>
+                        <div class="flex justify-end">
+                            <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl transition-colors">Publier mon avis</button>
+                        </div>
+                    </form>
+                    <div id="reviewsList" class="space-y-3"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODALE COMPARATEUR CÔTE À CÔTE ==================== -->
+    <div id="compareModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/70 backdrop-blur-sm p-3 sm:p-6 flex items-start justify-center">
+        <div class="animate-modal bg-white dark:bg-darkcard w-full max-w-5xl rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 my-6 overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <h2 class="font-display text-lg font-extrabold text-slate-900 dark:text-white">Comparateur côte à côte</h2>
+                <button onclick="closeCompareModal()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-white">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div id="compareModalContent" class="p-6 overflow-x-auto"></div>
+        </div>
+    </div>
+
+    <!-- ==================== MODALE AUTHENTIFICATION ==================== -->
+    <div id="authModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/70 backdrop-blur-sm p-4 flex items-center justify-center">
+        <div class="animate-modal bg-white dark:bg-darkcard w-full max-w-md rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+            <div class="px-6 pt-6 pb-4 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
+                    </div>
+                    <span class="font-display text-lg font-extrabold text-slate-900 dark:text-white">Déniche<span class="text-indigo-600 dark:text-indigo-400">Prix</span></span>
+                </div>
+                <button onclick="closeAuthModal()" class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <!-- Bouton Démo 1 clic -->
+            <div class="px-6 mb-4">
+                <button type="button" onclick="loginDemoAccount()" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-indigo-50 to-violet-50 dark:from-indigo-500/15 dark:to-violet-500/15 border border-indigo-200 dark:border-indigo-500/30 text-indigo-700 dark:text-indigo-300 text-xs font-bold hover:brightness-95 transition-all flex items-center justify-center gap-2">
+                    <span>⚡</span> Connexion Compte Démo en 1 clic
+                </button>
+            </div>
+
+            <!-- Onglets -->
+            <div class="px-6">
+                <div class="grid grid-cols-2 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
+                    <button id="tabLoginBtn" onclick="switchAuthTab('login')" class="py-2 text-sm font-bold rounded-lg bg-white dark:bg-darkcard text-slate-900 dark:text-white shadow-sm">Connexion</button>
+                    <button id="tabRegisterBtn" onclick="switchAuthTab('register')" class="py-2 text-sm font-semibold rounded-lg text-slate-500 dark:text-slate-400">Créer un compte</button>
+                </div>
+            </div>
+
+            <div id="authErrorBox" class="hidden mx-6 mt-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 text-xs font-medium text-rose-700 dark:text-rose-300"></div>
+
+            <!-- Formulaire Connexion -->
+            <form id="loginForm" onsubmit="handleLogin(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Adresse e-mail</label>
+                    <input type="email" id="loginEmail" required placeholder="vous@exemple.fr" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Mot de passe</label>
+                    <div class="relative">
+                        <input type="password" id="loginPassword" required placeholder="••••••••" class="w-full pl-3.5 pr-10 py-2.5 text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-indigo-500">
+                        <button type="button" onclick="togglePasswordVisibility('loginPassword')" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                        </button>
+                    </div>
+                </div>
+                <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-xl shadow-lg shadow-indigo-600/20 transition-all">Se connecter</button>
+            </form>
+
+            <!-- Formulaire Inscription -->
+            <form id="registerForm" onsubmit="handleRegister(event)" class="hidden p-6 space-y-3.5">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Nom ou Pseudo</label>
+                    <input type="text" id="regName" required minlength="2" placeholder="Alex Martin" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Adresse e-mail</label>
+                    <input type="email" id="regEmail" required placeholder="alex@exemple.fr" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Mot de passe</label>
+                    <div class="relative">
+                        <input type="password" id="regPassword" required oninput="updatePasswordStrength(this.value)" placeholder="8+ caractères" class="w-full pl-3.5 pr-10 py-2.5 text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-indigo-500">
+                        <button type="button" onclick="togglePasswordVisibility('regPassword')" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                        </button>
+                    </div>
+                    <!-- Jauge + Critères -->
+                    <div class="mt-2 space-y-1.5">
+                        <div class="h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                            <div id="pwdStrengthBar" class="h-full w-0 bg-slate-300 transition-all duration-300"></div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-1 text-[11px] text-slate-400">
+                            <span id="crit-len">○ 8+ caractères</span>
+                            <span id="crit-upper">○ 1 majuscule</span>
+                            <span id="crit-num">○ 1 chiffre</span>
+                            <span id="crit-sym">○ 1 symbole</span>
+                        </div>
+                    </div>
+                </div>
+                <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-xl shadow-lg shadow-indigo-600/20 transition-all">Créer mon compte</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODALE ESPACE PERSONNEL ==================== -->
+    <div id="accountModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/70 backdrop-blur-sm p-3 sm:p-6 flex items-start justify-center">
+        <div class="animate-modal bg-white dark:bg-darkcard w-full max-w-3xl rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 my-6 overflow-hidden">
+            <div class="bg-gradient-to-r from-indigo-600 to-violet-600 px-6 py-5 text-white flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3.5">
+                    <div id="accountAvatar" class="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center font-display text-lg font-extrabold">U</div>
+                    <div>
+                        <h2 id="accountName" class="font-display text-lg font-bold">Mon Espace</h2>
+                        <p id="accountEmail" class="text-xs text-indigo-100">email@exemple.fr</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="handleLogout()" class="px-3.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold transition-colors">Déconnexion</button>
+                    <button onclick="closeAccountModal()" class="p-2 rounded-xl bg-white/15 hover:bg-white/25 transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Onglets -->
+            <div class="px-6 pt-3 border-b border-slate-200 dark:border-slate-800 flex items-center gap-5 overflow-x-auto no-scrollbar">
+                <button onclick="switchAccountTab('favorites')" id="accTab-favorites" class="pb-3 text-sm font-bold border-b-2 border-indigo-600 text-indigo-600 dark:text-indigo-400 whitespace-nowrap">Mes Favoris</button>
+                <button onclick="switchAccountTab('alerts')" id="accTab-alerts" class="pb-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 whitespace-nowrap">Mes Alertes Prix</button>
+                <button onclick="switchAccountTab('recent')" id="accTab-recent" class="pb-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 whitespace-nowrap">Récemment consultés</button>
+                <button onclick="switchAccountTab('profile')" id="accTab-profile" class="pb-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 whitespace-nowrap">Mon Profil</button>
+            </div>
+
+            <div class="p-6 max-h-[65vh] overflow-y-auto">
+                <div id="accView-favorites" class="space-y-3"></div>
+                <div id="accView-alerts" class="hidden space-y-4">
+                    <div class="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/25 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h4 class="text-sm font-bold text-amber-900 dark:text-amber-300">Simulateur de baisse de prix</h4>
+                            <p class="text-xs text-amber-700 dark:text-amber-400/80">Déclenchez une vraie alerte avec notification et pastille sur la cloche.</p>
+                        </div>
+                        <button onclick="simulatePriceDrop()" class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-xl shadow-sm transition-colors whitespace-nowrap">
+                            ⚡ Simuler une baisse
+                        </button>
+                    </div>
+                    <div id="accountAlertsList" class="space-y-3"></div>
+                </div>
+                <div id="accView-recent" class="hidden space-y-3"></div>
+                <div id="accView-profile" class="hidden space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800">
+                            <span class="text-xs font-semibold text-slate-400 uppercase">Pseudo</span>
+                            <p id="profileNameVal" class="font-display text-base font-bold text-slate-900 dark:text-white mt-1">--</p>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800">
+                            <span class="text-xs font-semibold text-slate-400 uppercase">E-mail</span>
+                            <p id="profileEmailVal" class="font-display text-base font-bold text-slate-900 dark:text-white mt-1">--</p>
+                        </div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-200 dark:border-indigo-500/25 text-xs text-indigo-800 dark:text-indigo-300">
+                        Toutes vos données (favoris, alertes prix, avis publiés et historique de consultation) sont enregistrées localement dans votre navigateur.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TOASTS ==================== -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2.5 max-w-sm w-full pointer-events-none"></div>
+
+    <!-- ==================== SCRIPT APPLICATION ==================== -->
+    <script>
+        // =====================================================================
+        // 1. VISUELS SVG STUDIO HAUTE QUALITÉ
+        // =====================================================================
+        function getProductSVG(type, accent = '#4F46E5') {
+            const uid = Math.random().toString(36).slice(2, 7);
+            const svgs = {
+                gpu: `<svg viewBox="0 0 240 150" class="w-full h-36 drop-shadow-md">
+                    <defs>
+                        <linearGradient id="g${uid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#334155"/><stop offset="100%" stop-color="#0F172A"/></linearGradient>
+                    </defs>
+                    <rect x="18" y="30" width="204" height="86" rx="14" fill="url(#g${uid})" stroke="#475569" stroke-width="1.5"/>
+                    <rect x="26" y="38" width="188" height="70" rx="9" fill="#0B1120"/>
+                    <circle cx="68" cy="73" r="24" fill="#1E293B" stroke="${accent}" stroke-width="2.5"/>
+                    <circle cx="122" cy="73" r="24" fill="#1E293B" stroke="${accent}" stroke-width="2.5"/>
+                    <circle cx="176" cy="73" r="22" fill="#1E293B" stroke="#64748B" stroke-width="2"/>
+                    <circle cx="68" cy="73" r="6" fill="${accent}"/><circle cx="122" cy="73" r="6" fill="${accent}"/><circle cx="176" cy="73" r="5" fill="#94A3B8"/>
+                    <rect x="38" y="116" width="64" height="8" rx="2" fill="#F59E0B"/>
+                    <rect x="34" y="23" width="54" height="7" rx="3.5" fill="${accent}"/>
+                </svg>`,
+                cpu: `<svg viewBox="0 0 240 150" class="w-full h-36 drop-shadow-md">
+                    <rect x="68" y="22" width="104" height="104" rx="14" fill="#059669"/>
+                    <rect x="78" y="32" width="84" height="84" rx="10" fill="#E2E8F0"/>
+                    <rect x="92" y="46" width="56" height="56" rx="6" fill="#94A3B8"/>
+                    <circle cx="120" cy="74" r="14" fill="${accent}" fill-opacity="0.85"/>
+                    <circle cx="84" cy="110" r="4" fill="#F59E0B"/>
+                </svg>`,
+                monitor: `<svg viewBox="0 0 240 150" class="w-full h-36 drop-shadow-md">
+                    <defs><linearGradient id="m${uid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${accent}"/><stop offset="100%" stop-color="#0F172A"/></linearGradient></defs>
+                    <rect x="26" y="16" width="188" height="98" rx="10" fill="#0F172A" stroke="#334155" stroke-width="2"/>
+                    <rect x="33" y="23" width="174" height="84" rx="5" fill="url(#m${uid})"/>
+                    <path d="M104 114 L136 114 L144 132 L96 132 Z" fill="#334155"/>
+                    <rect x="80" y="130" width="80" height="6" rx="3" fill="#1E293B"/>
+                    <circle cx="120" cy="65" r="22" fill="white" fill-opacity="0.14"/>
+                </svg>`,
+                console: `<svg viewBox="0 0 240 150" class="w-full h-36 drop-shadow-md">
+                    <rect x="78" y="14" width="84" height="114" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
+                    <rect x="96" y="18" width="48" height="106" rx="5" fill="#0F172A"/>
+                    <rect x="93" y="20" width="3.5" height="102" rx="1.5" fill="${accent}"/>
+                    <rect x="143.5" y="20" width="3.5" height="102" rx="1.5" fill="${accent}"/>
+                    <rect x="68" y="126" width="104" height="7" rx="3.5" fill="#334155"/>
+                </svg>`,
+                smartphone: `<svg viewBox="0 0 240 150" class="w-full h-36 drop-shadow-md">
+                    <defs><linearGradient id="p${uid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${accent}"/><stop offset="100%" stop-color="#1E1B4B"/></linearGradient></defs>
+                    <rect x="84" y="12" width="72" height="126" rx="16" fill="#0F172A" stroke="#475569" stroke-width="2"/>
+                    <rect x="89" y="17" width="62" height="116" rx="12" fill="url(#p${uid})"/>
+                    <rect x="108" y="22" width="24" height="5" rx="2.5" fill="#0F172A"/>
+                    <circle cx="120" cy="74" r="16" fill="white" fill-opacity="0.18"/>
+                </svg>`,
+                headphones: `<svg viewBox="0 0 240 150" class="w-full h-36 drop-shadow-md">
+                    <path d="M68 88 C68 34, 172 34, 172 88" fill="none" stroke="#1E293B" stroke-width="11" stroke-linecap="round"/>
+                    <rect x="52" y="76" width="26" height="46" rx="13" fill="#0F172A"/>
+                    <rect x="162" y="76" width="26" height="46" rx="13" fill="#0F172A"/>
+                    <rect x="57" y="83" width="6" height="32" rx="3" fill="${accent}"/>
+                    <rect x="177" y="83" width="6" height="32" rx="3" fill="${accent}"/>
+                </svg>`,
+                earbuds: `<svg viewBox="0 0 240 150" class="w-full h-36 drop-shadow-md">
+                    <rect x="74" y="34" width="92" height="84" rx="24" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2.5"/>
+                    <path d="M74 64 H166" stroke="#E2E8F0" stroke-width="2"/>
+                    <circle cx="120" cy="78" r="4" fill="#10B981"/>
+                    <rect x="102" y="54" width="36" height="6" rx="3" fill="#CBD5E1"/>
+                </svg>`,
+                keyboard: `<svg viewBox="0 0 240 150" class="w-full h-36 drop-shadow-md">
+                    <rect x="18" y="42" width="204" height="68" rx="12" fill="#1E293B"/>
+                    <rect x="25" y="49" width="190" height="54" rx="7" fill="#0F172A"/>
+                    <g fill="#334155">
+                        <rect x="32" y="56" width="16" height="11" rx="2.5" fill="${accent}"/>
+                        <rect x="52" y="56" width="16" height="11" rx="2.5"/><rect x="72" y="56" width="16" height="11" rx="2.5"/>
+                        <rect x="92" y="56" width="16" height="11" rx="2.5"/><rect x="112" y="56" width="16" height="11" rx="2.5"/>
+                        <rect x="132" y="56" width="16" height="11" rx="2.5"/><rect x="152" y="56" width="16" height="11" rx="2.5"/>
+                        <rect x="172" y="56" width="16" height="11" rx="2.5"/><rect x="192" y="56" width="16" height="11" rx="2.5" fill="#10B981"/>
+                        <rect x="32" y="71" width="24" height="11" rx="2.5"/><rect x="60" y="71" width="16" height="11" rx="2.5"/>
+                        <rect x="80" y="71" width="16" height="11" rx="2.5"/><rect x="100" y="71" width="16" height="11" rx="2.5"/>
+                        <rect x="120" y="71" width="16" height="11" rx="2.5"/><rect x="140" y="71" width="16" height="11" rx="2.5"/>
+                        <rect x="160" y="71" width="48" height="11" rx="2.5"/>
+                        <rect x="32" y="86" width="32" height="11" rx="2.5"/><rect x="68" y="86" width="92" height="11" rx="2.5" fill="${accent}"/>
+                        <rect x="164" y="86" width="44" height="11" rx="2.5"/>
+                    </g>
+                </svg>`,
+                mouse: `<svg viewBox="0 0 240 150" class="w-full h-36 drop-shadow-md">
+                    <rect x="86" y="18" width="68" height="112" rx="34" fill="#1E293B" stroke="#475569" stroke-width="2"/>
+                    <path d="M86 60 H154 M120 18 V60" stroke="#334155" stroke-width="2"/>
+                    <rect x="115" y="32" width="10" height="18" rx="5" fill="${accent}"/>
+                    <circle cx="120" cy="94" r="8" fill="${accent}" fill-opacity="0.85"/>
+                </svg>`,
+                ssd: `<svg viewBox="0 0 240 150" class="w-full h-36 drop-shadow-md">
+                    <rect x="34" y="50" width="172" height="48" rx="8" fill="#0F172A" stroke="#334155" stroke-width="2"/>
+                    <rect x="42" y="57" width="122" height="34" rx="5" fill="#1E293B"/>
+                    <rect x="50" y="64" width="52" height="20" rx="3" fill="${accent}"/>
+                    <rect x="110" y="64" width="46" height="20" rx="3" fill="#334155"/>
+                    <rect x="172" y="57" width="26" height="34" rx="3" fill="#F59E0B"/>
+                </svg>`,
+                tv: `<svg viewBox="0 0 240 150" class="w-full h-36 drop-shadow-md">
+                    <defs><linearGradient id="t${uid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#10B981"/><stop offset="50%" stop-color="${accent}"/><stop offset="100%" stop-color="#0F172A"/></linearGradient></defs>
+                    <rect x="18" y="18" width="204" height="104" rx="8" fill="#0F172A" stroke="#334155" stroke-width="2"/>
+                    <rect x="24" y="24" width="192" height="92" rx="4" fill="url(#t${uid})"/>
+                    <path d="M60 122 L48 134 M180 122 L192 134" stroke="#475569" stroke-width="5" stroke-linecap="round"/>
+                </svg>`
+            };
+            return svgs[type] || svgs.gpu;
+        }
+
+        // Mini sparkline SVG 30 jours
+        function getSparklineSVG(trend, isDown) {
+            const color = isDown ? '#10B981' : '#6366F1';
+            const min = Math.min(...trend);
+            const max = Math.max(...trend);
+            const range = max - min || 1;
+            const pts = trend.map((v, i) => {
+                const x = (i / (trend.length - 1)) * 72 + 2;
+                const y = 24 - ((v - min) / range) * 18 - 3;
+                return `${x.toFixed(1)},${y.toFixed(1)}`;
+            }).join(' ');
+            return `<svg viewBox="0 0 76 26" class="w-16 h-6 overflow-visible">
+                <polyline fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${pts}"/>
+            </svg>`;
+        }
+
+        // =====================================================================
+        // 2. CATALOGUE DE 16 PRODUITS TECH & GAMING
+        // =====================================================================
+        const CATEGORIES = [
+            { name: "Toutes", icon: "✨" },
+            { name: "Composants PC", icon: "🖥️" },
+            { name: "Écrans OLED", icon: "📺" },
+            { name: "Consoles", icon: "🎮" },
+            { name: "Smartphones", icon: "📱" },
+            { name: "Audio", icon: "🎧" },
+            { name: "Périphériques", icon: "⌨️" },
+            { name: "TV & Maison", icon: "🛋️" }
+        ];
+
+        const PRODUCTS = [
+            {
+                id: "p1", name: "NVIDIA GeForce RTX 5070 12 Go Founders", brand: "NVIDIA", category: "Composants PC",
+                svgType: "gpu", accent: "#10B981", rating: 4.9, reviewsCount: 412, avg6m: 689, oldPrice: 719, historicLow: true, popularity: 100,
+                trend30d: [719, 709, 699, 685, 669, 649, 629, 619],
+                specs: { "Mémoire": "12 Go GDDR7", "Architecture": "Blackwell", "DLSS": "DLSS 4 Multi-Frame", "Consommation": "250 W", "Interface": "PCIe 5.0" },
+                description: "Nouvelle génération Blackwell avec DLSS 4 et mémoire GDDR7 ultra-rapide pour dominer le jeu en 1440p et 4K.",
+                offers: [
+                    { merchant: "Amazon.fr", rating: 4.8, delivery: "Demain", inStock: true, price: 619.00, shipping: 0 },
+                    { merchant: "TopAchat", rating: 4.7, delivery: "2-3 jours", inStock: true, price: 624.90, shipping: 4.99 },
+                    { merchant: "LDLC", rating: 4.8, delivery: "24-48h", inStock: true, price: 639.95, shipping: 5.95 },
+                    { merchant: "Materiel.net", rating: 4.8, delivery: "24-48h", inStock: true, price: 639.95, shipping: 5.95 },
+                    { merchant: "Fnac", rating: 4.5, delivery: "2 jours", inStock: true, price: 649.99, shipping: 0 }
+                ]
+            },
+            {
+                id: "p2", name: "AMD Ryzen 7 9800X3D Processeur AM5", brand: "AMD", category: "Composants PC",
+                svgType: "cpu", accent: "#F97316", rating: 4.9, reviewsCount: 685, avg6m: 529, oldPrice: 549, historicLow: true, popularity: 99,
+                trend30d: [549, 539, 529, 519, 499, 489, 479, 469],
+                specs: { "Cœurs / Threads": "8 Cœurs / 16 Threads", "Cache L3": "96 Mo 3D V-Cache 2e gén", "Fréquence Boost": "5.2 GHz", "Socket": "AM5", "TDP": "120 W" },
+                description: "Le roi incontesté du gaming sur PC grâce à la deuxième génération de mémoire 3D V-Cache et son overclocking débloqué.",
+                offers: [
+                    { merchant: "Amazon.fr", rating: 4.8, delivery: "Demain", inStock: true, price: 469.00, shipping: 0 },
+                    { merchant: "Cdiscount", rating: 4.3, delivery: "2-3 jours", inStock: true, price: 474.99, shipping: 0 },
+                    { merchant: "TopAchat", rating: 4.7, delivery: "24-48h", inStock: true, price: 479.90, shipping: 4.99 },
+                    { merchant: "LDLC", rating: 4.8, delivery: "24-48h", inStock: true, price: 494.95, shipping: 4.95 }
+                ]
+            },
+            {
+                id: "p3", name: "ASUS ROG Swift 27\" QD-OLED 240Hz", brand: "ASUS", category: "Écrans OLED",
+                svgType: "monitor", accent: "#4F46E5", rating: 4.8, reviewsCount: 234, avg6m: 849, oldPrice: 929, historicLow: true, popularity: 97,
+                trend30d: [929, 899, 869, 839, 799, 769, 749, 719],
+                specs: { "Dalle": "27\" QD-OLED", "Définition": "2560 x 1440 (QHD)", "Taux": "240 Hz", "Temps réponse": "0.03 ms GtG", "HDR": "TrueBlack 400" },
+                description: "Contraste infini, couleurs QD-OLED éclatantes et réactivité instantanée pour l'esport et le jeu immersif.",
+                offers: [
+                    { merchant: "Boulanger", rating: 4.7, delivery: "Demain", inStock: true, price: 719.00, shipping: 0 },
+                    { merchant: "Amazon.fr", rating: 4.8, delivery: "Demain", inStock: true, price: 729.99, shipping: 0 },
+                    { merchant: "LDLC", rating: 4.8, delivery: "24-48h", inStock: true, price: 749.95, shipping: 9.95 },
+                    { merchant: "Fnac", rating: 4.5, delivery: "2 jours", inStock: true, price: 749.00, shipping: 0 }
+                ]
+            },
+            {
+                id: "p4", name: "Sony PlayStation 5 Pro 2 To", brand: "Sony", category: "Consoles",
+                svgType: "console", accent: "#2563EB", rating: 4.8, reviewsCount: 910, avg6m: 799, oldPrice: 799, historicLow: true, popularity: 98,
+                trend30d: [799, 799, 789, 779, 769, 749, 739, 729],
+                specs: { "Stockage": "SSD 2 To", "Upscaling": "PSSR IA", "Ray Tracing": "Avancé 4K 60fps", "Connectivité": "Wi-Fi 7" },
+                description: "La console la plus puissante de Sony : 2 To de SSD, Ray Tracing avancé et super-résolution PSSR pour une 4K ultra-fluide.",
+                offers: [
+                    { merchant: "Cdiscount", rating: 4.3, delivery: "2 jours", inStock: true, price: 729.00, shipping: 0 },
+                    { merchant: "Amazon.fr", rating: 4.8, delivery: "Demain", inStock: true, price: 739.00, shipping: 0 },
+                    { merchant: "Fnac", rating: 4.5, delivery: "Demain", inStock: true, price: 749.99, shipping: 0 },
+                    { merchant: "Boulanger", rating: 4.7, delivery: "Demain", inStock: true, price: 749.99, shipping: 0 }
+                ]
+            },
+            {
+                id: "p5", name: "Apple AirPods 4 (Réduction de bruit active)", brand: "Apple", category: "Audio",
+                svgType: "earbuds", accent: "#0EA5E9", rating: 4.7, reviewsCount: 1120, avg6m: 199, oldPrice: 199, historicLow: true, popularity: 96,
+                trend30d: [199, 199, 189, 185, 179, 174, 169, 159],
+                specs: { "Puce": "Apple H2", "Réduction bruit": "ANC Active", "Boîtier": "USB-C + MagSafe", "Autonomie": "30 heures" },
+                description: "Format ouvert ultra-confortable désormais doté de la réduction active du bruit et de la puce H2.",
+                offers: [
+                    { merchant: "Amazon.fr", rating: 4.8, delivery: "Demain", inStock: true, price: 159.00, shipping: 0 },
+                    { merchant: "Rakuten", rating: 4.4, delivery: "3-4 jours", inStock: true, price: 154.99, shipping: 4.99 },
+                    { merchant: "Boulanger", rating: 4.7, delivery: "Demain", inStock: true, price: 169.00, shipping: 0 },
+                    { merchant: "Fnac", rating: 4.5, delivery: "Demain", inStock: true, price: 169.00, shipping: 0 }
+                ]
+            },
+            {
+                id: "p6", name: "Keychron Q1 Max Clavier Mécanique Sans Fil", brand: "Keychron", category: "Périphériques",
+                svgType: "keyboard", accent: "#8B5CF6", rating: 4.8, reviewsCount: 276, avg6m: 239, oldPrice: 249, historicLow: false, popularity: 89,
+                trend30d: [249, 245, 239, 235, 229, 219, 214, 209],
+                specs: { "Format": "75% Aluminium CNC", "Connexion": "2.4 GHz / BT / Filaire", "Switchs": "Gateron Jupiter Banana", "Disposition": "ISO-FR AZERTY" },
+                description: "Clavier mécanique custom en aluminium massif avec mousse acoustique multicouche et connexion 2.4 GHz 1000 Hz.",
+                offers: [
+                    { merchant: "Amazon.fr", rating: 4.8, delivery: "2 jours", inStock: true, price: 209.00, shipping: 0 },
+                    { merchant: "LDLC", rating: 4.8, delivery: "24-48h", inStock: true, price: 219.95, shipping: 4.95 },
+                    { merchant: "Materiel.net", rating: 4.8, delivery: "24-48h", inStock: true, price: 219.95, shipping: 4.95 },
+                    { merchant: "TopAchat", rating: 4.7, delivery: "Rupture", inStock: false, price: 214.90, shipping: 4.99 }
+                ]
+            },
+            {
+                id: "p7", name: "Apple iPhone 16 Pro 256 Go Titane Désert", brand: "Apple", category: "Smartphones",
+                svgType: "smartphone", accent: "#6366F1", rating: 4.9, reviewsCount: 845, avg6m: 1299, oldPrice: 1359, historicLow: false, popularity: 97,
+                trend30d: [1359, 1329, 1299, 1279, 1249, 1219, 1189, 1169],
+                specs: { "Écran": "6.3\" ProMotion 120Hz", "Puce": "A18 Pro", "Stockage": "256 Go", "Photo": "48 Mpx + Téléobjectif 5x" },
+                description: "Design titane ultra-résistant, puce A18 Pro et vidéo 4K 120 i/s Dolby Vision.",
+                offers: [
+                    { merchant: "Rakuten", rating: 4.4, delivery: "3 jours", inStock: true, price: 1169.00, shipping: 0 },
+                    { merchant: "Amazon.fr", rating: 4.8, delivery: "Demain", inStock: true, price: 1199.00, shipping: 0 },
+                    { merchant: "Fnac", rating: 4.5, delivery: "Demain", inStock: true, price: 1229.00, shipping: 0 },
+                    { merchant: "Boulanger", rating: 4.7, delivery: "Demain", inStock: true, price: 1229.00, shipping: 0 }
+                ]
+            },
+            {
+                id: "p8", name: "Samsung 990 PRO 2 To SSD NVMe PCIe 4.0", brand: "Samsung", category: "Composants PC",
+                svgType: "ssd", accent: "#F59E0B", rating: 4.9, reviewsCount: 1020, avg6m: 189, oldPrice: 219, historicLow: true, popularity: 95,
+                trend30d: [219, 205, 194, 185, 174, 165, 159, 149],
+                specs: { "Capacité": "2 To", "Lecture": "7 450 Mo/s", "Écriture": "6 900 Mo/s", "Format": "M.2 2280 (PC & PS5)" },
+                description: "Le SSD NVMe PCIe 4.0 de référence pour des chargements instantanés sur PC et PlayStation 5.",
+                offers: [
+                    { merchant: "Amazon.fr", rating: 4.8, delivery: "Demain", inStock: true, price: 149.99, shipping: 0 },
+                    { merchant: "Cdiscount", rating: 4.3, delivery: "2 jours", inStock: true, price: 154.99, shipping: 0 },
+                    { merchant: "TopAchat", rating: 4.7, delivery: "24-48h", inStock: true, price: 159.90, shipping: 3.99 },
+                    { merchant: "LDLC", rating: 4.8, delivery: "24-48h", inStock: true, price: 169.95, shipping: 4.95 }
+                ]
+            },
+            {
+                id: "p9", name: "Logitech G Pro X Superlight 2 DEX", brand: "Logitech", category: "Périphériques",
+                svgType: "mouse", accent: "#EC4899", rating: 4.8, reviewsCount: 389, avg6m: 159, oldPrice: 169, historicLow: false, popularity: 91,
+                trend30d: [169, 169, 162, 155, 149, 144, 139, 134],
+                specs: { "Poids": "60 grammes", "Capteur": "HERO 2 (44 000 DPI)", "Polling": "8 000 Hz sans fil", "Autonomie": "95 heures" },
+                description: "Forme ergonomique asymétrique ultra-légère de 60 g conçue avec les pros de l'esport.",
+                offers: [
+                    { merchant: "Amazon.fr", rating: 4.8, delivery: "Demain", inStock: true, price: 134.99, shipping: 0 },
+                    { merchant: "Fnac", rating: 4.5, delivery: "2 jours", inStock: true, price: 139.99, shipping: 0 },
+                    { merchant: "LDLC", rating: 4.8, delivery: "24-48h", inStock: true, price: 144.95, shipping: 4.95 },
+                    { merchant: "Materiel.net", rating: 4.8, delivery: "24-48h", inStock: true, price: 144.95, shipping: 4.95 }
+                ]
+            },
+            {
+                id: "p10", name: "LG OLED55C4 Téléviseur 4K OLED Evo 55\"", brand: "LG", category: "TV & Maison",
+                svgType: "tv", accent: "#10B981", rating: 4.9, reviewsCount: 540, avg6m: 1390, oldPrice: 1599, historicLow: true, popularity: 94,
+                trend30d: [1599, 1499, 1399, 1349, 1290, 1249, 1190, 1149],
+                specs: { "Taille": "55\" (139 cm)", "Dalle": "OLED Evo 4K 144Hz", "HDMI": "4x HDMI 2.1", "Audio": "Dolby Atmos" },
+                description: "Qualité d'image cinématographique avec noirs absolus, 4 ports HDMI 2.1 et 144 Hz natif.",
+                offers: [
+                    { merchant: "Boulanger", rating: 4.7, delivery: "2 jours", inStock: true, price: 1149.00, shipping: 0 },
+                    { merchant: "Fnac", rating: 4.5, delivery: "2 jours", inStock: true, price: 1179.00, shipping: 0 },
+                    { merchant: "Amazon.fr", rating: 4.8, delivery: "3 jours", inStock: true, price: 1189.00, shipping: 0 },
+                    { merchant: "Cdiscount", rating: 4.3, delivery: "3-5 jours", inStock: true, price: 1139.00, shipping: 29.99 }
+                ]
+            },
+            {
+                id: "p11", name: "Sony WH-1000XM5 Casque Bluetooth ANC", brand: "Sony", category: "Audio",
+                svgType: "headphones", accent: "#3B82F6", rating: 4.7, reviewsCount: 1430, avg6m: 349, oldPrice: 419, historicLow: false, popularity: 93,
+                trend30d: [369, 359, 349, 339, 329, 319, 309, 289],
+                specs: { "ANC": "8 micros adaptatifs", "Autonomie": "30h (ANC activé)", "Audio": "Hi-Res LDAC", "Poids": "250 g" },
+                description: "Réduction de bruit de référence mondiale et confort exceptionnel pour les voyages et le télétravail.",
+                offers: [
+                    { merchant: "Amazon.fr", rating: 4.8, delivery: "Demain", inStock: true, price: 289.00, shipping: 0 },
+                    { merchant: "Boulanger", rating: 4.7, delivery: "Demain", inStock: true, price: 299.99, shipping: 0 },
+                    { merchant: "Fnac", rating: 4.5, delivery: "Demain", inStock: true, price: 299.99, shipping: 0 },
+                    { merchant: "Rakuten", rating: 4.4, delivery: "3 jours", inStock: true, price: 284.00, shipping: 5.99 }
+                ]
+            },
+            {
+                id: "p12", name: "Samsung Odyssey OLED G6 27\" 360Hz", brand: "Samsung", category: "Écrans OLED",
+                svgType: "monitor", accent: "#06B6D4", rating: 4.8, reviewsCount: 184, avg6m: 799, oldPrice: 899, historicLow: false, popularity: 90,
+                trend30d: [899, 869, 839, 819, 789, 769, 749, 739],
+                specs: { "Dalle": "27\" QD-OLED Mat", "Définition": "2560 x 1440", "Taux": "360 Hz", "Temps réponse": "0.03 ms" },
+                description: "Revêtement antireflet Glare Free et fréquence fulgurante de 360 Hz pour les joueurs compétitifs.",
+                offers: [
+                    { merchant: "Amazon.fr", rating: 4.8, delivery: "Demain", inStock: true, price: 739.00, shipping: 0 },
+                    { merchant: "Boulanger", rating: 4.7, delivery: "2 jours", inStock: true, price: 749.00, shipping: 0 },
+                    { merchant: "LDLC", rating: 4.8, delivery: "24-48h", inStock: true, price: 779.95, shipping: 9.95 }
+                ]
+            },
+            {
+                id: "p13", name: "Samsung Galaxy S25 Ultra 256 Go", brand: "Samsung", category: "Smartphones",
+                svgType: "smartphone", accent: "#4F46E5", rating: 4.8, reviewsCount: 512, avg6m: 1399, oldPrice: 1469, historicLow: false, popularity: 95,
+                trend30d: [1469, 1449, 1419, 1389, 1349, 1319, 1279, 1249],
+                specs: { "Écran": "6.9\" AMOLED 120Hz", "Processeur": "Snapdragon 8 Elite", "Photo": "200 Mpx + S-Pen", "Stockage": "256 Go" },
+                description: "Le smartphone Android ultime avec Snapdragon 8 Elite, S-Pen intégré et fonctions Galaxy AI avancées.",
+                offers: [
+                    { merchant: "Rakuten", rating: 4.4, delivery: "3 jours", inStock: true, price: 1249.00, shipping: 0 },
+                    { merchant: "Amazon.fr", rating: 4.8, delivery: "Demain", inStock: true, price: 1299.00, shipping: 0 },
+                    { merchant: "Boulanger", rating: 4.7, delivery: "Demain", inStock: true, price: 1349.00, shipping: 0 }
+                ]
+            },
+            {
+                id: "p14", name: "Nintendo Switch Modèle OLED Blanc", brand: "Nintendo", category: "Consoles",
+                svgType: "console", accent: "#EF4444", rating: 4.8, reviewsCount: 2150, avg6m: 319, oldPrice: 349, historicLow: false, popularity: 88,
+                trend30d: [339, 329, 324, 319, 314, 309, 304, 299],
+                specs: { "Écran": "7\" OLED", "Stockage": "64 Go", "Dock": "Port Ethernet intégré", "Modes": "TV, Sur table, Portable" },
+                description: "Couleurs éclatantes en mode portable et catalogue d'exclusivités Nintendo incontournables.",
+                offers: [
+                    { merchant: "Cdiscount", rating: 4.3, delivery: "2 jours", inStock: true, price: 299.00, shipping: 0 },
+                    { merchant: "Amazon.fr", rating: 4.8, delivery: "Demain", inStock: true, price: 304.99, shipping: 0 },
+                    { merchant: "Fnac", rating: 4.5, delivery: "Demain", inStock: true, price: 309.99, shipping: 0 }
+                ]
+            },
+            {
+                id: "p15", name: "NVIDIA GeForce RTX 5080 16 Go Gaming OC", brand: "ASUS", category: "Composants PC",
+                svgType: "gpu", accent: "#6366F1", rating: 4.9, reviewsCount: 198, avg6m: 1249, oldPrice: 1299, historicLow: false, popularity: 96,
+                trend30d: [1299, 1289, 1269, 1249, 1229, 1219, 1199, 1179],
+                specs: { "Mémoire": "16 Go GDDR7", "Refroidissement": "Triple Ventilateur", "DLSS": "DLSS 4", "Sorties": "HDMI 2.1b + DP 2.1" },
+                description: "Puissance brute pour le jeu en 4K Ultra avec Ray Tracing complet et création 3D professionnelle.",
+                offers: [
+                    { merchant: "TopAchat", rating: 4.7, delivery: "24-48h", inStock: true, price: 1179.90, shipping: 4.99 },
+                    { merchant: "Amazon.fr", rating: 4.8, delivery: "2 jours", inStock: true, price: 1189.00, shipping: 0 },
+                    { merchant: "LDLC", rating: 4.8, delivery: "24-48h", inStock: true, price: 1219.95, shipping: 5.95 },
+                    { merchant: "Materiel.net", rating: 4.8, delivery: "24-48h", inStock: true, price: 1219.95, shipping: 5.95 }
+                ]
+            },
+            {
+                id: "p16", name: "Wooting 60HE+ Clavier Magnétique Esport", brand: "Wooting", category: "Périphériques",
+                svgType: "keyboard", accent: "#F59E0B", rating: 4.9, reviewsCount: 470, avg6m: 199, oldPrice: 209, historicLow: false, popularity: 92,
+                trend30d: [209, 209, 205, 199, 199, 194, 189, 189],
+                specs: { "Format": "60% Compact", "Switchs": "Lekker Hall Effect", "Rapid Trigger": "Oui (0.1 mm)", "Logiciel": "Wootility Web" },
+                description: "Le clavier magnétique référence des joueurs FPS grâce au Rapid Trigger ajustable au dixième de millimètre.",
+                offers: [
+                    { merchant: "Amazon.fr", rating: 4.8, delivery: "2 jours", inStock: true, price: 189.00, shipping: 0 },
+                    { merchant: "LDLC", rating: 4.8, delivery: "24-48h", inStock: true, price: 199.95, shipping: 4.95 }
+                ]
+            }
+        ];
+
+        // Calculs dérivés pour chaque produit
+        PRODUCTS.forEach(p => {
+            const sorted = [...p.offers].sort((a, b) => (a.price + a.shipping) - (b.price + b.shipping));
+            p.bestOffer = sorted[0];
+            p.bestPrice = p.bestOffer.price + p.bestOffer.shipping;
+            p.discountPct = p.oldPrice > p.bestPrice ? Math.round(((p.oldPrice - p.bestPrice) / p.oldPrice) * 100) : 0;
+            p.hasStock = p.offers.some(o => o.inStock);
+            p.hasFreeShipping = p.offers.some(o => o.shipping === 0);
+        });
+
+        // Avis initiaux par défaut
+        const DEFAULT_REVIEWS = {
+            p1: [{ author: "Lucas M.", rating: 5, date: "Il y a 2 jours", text: "Silencieuse et impressionnante en 1440p avec le DLSS 4 activé. Reçue le lendemain via Amazon." }],
+            p2: [{ author: "Thomas R.", rating: 5, date: "Il y a 5 jours", text: "Un monstre en jeu, mes FPS ont explosé sur Valorant et Cyberpunk." }],
+            p3: [{ author: "Camille D.", rating: 5, date: "Il y a 1 semaine", text: "Passer sur du QD-OLED 240Hz change littéralement la vie. Les noirs sont parfaits." }]
+        };
+
+        // =====================================================================
+        // 3. ÉTAT GLOBAL & PERSISTANCE LOCALSTORAGE
+        // =====================================================================
+        const STORAGE = {
+            USERS: 'dp26_users',
+            SESSION: 'dp26_session',
+            THEME: 'dp26_theme',
+            REVIEWS: 'dp26_reviews'
+        };
+
+        const state = {
+            user: null,
+            favorites: [],
+            alerts: [],
+            recent: [],
+            triggeredAlertsCount: 0,
+            compareIds: [],
+            reviews: {},
+            filters: {
+                search: '',
+                category: 'Toutes',
+                brands: [],
+                maxPrice: 2000,
+                historicLowOnly: false,
+                inStockOnly: false,
+                freeShippingOnly: false,
+                rating45Only: false,
+                sortBy: 'popularity'
+            },
+            activeProductId: null,
+            selectedReviewStars: 5,
+            chartInstance: null,
+            currentPeriod: '30d'
+        };
+
+        function loadStorage(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                return raw ? JSON.parse(raw) : fallback;
+            } catch { return fallback; }
+        }
+        function saveStorage(key, val) {
+            try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+        }
+
+        function persistCurrentUser() {
+            if (!state.user) return;
+            const users = loadStorage(STORAGE.USERS, {});
+            const key = state.user.email.toLowerCase();
+            if (!users[key]) users[key] = { ...state.user };
+            users[key].favorites = state.favorites;
+            users[key].alerts = state.alerts;
+            users[key].recent = state.recent;
+            saveStorage(STORAGE.USERS, users);
+            saveStorage(STORAGE.SESSION, state.user);
+        }
+
+        // =====================================================================
+        // 4. UTILITAIRES & TOASTS
+        // =====================================================================
+        function formatPrice(val) {
+            return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: val % 1 === 0 ? 0 : 2 }).format(val);
+        }
+
+        function showToast(msg, type = 'info') {
+            const c = document.getElementById('toastContainer');
+            const styles = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                warning: 'bg-orange-500 text-white',
+                info: 'bg-slate-900 dark:bg-slate-800 text-white border border-slate-700'
+            };
+            const el = document.createElement('div');
+            el.className = `animate-toast pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-2xl shadow-xl text-sm font-semibold ${styles[type] || styles.info}`;
+            el.innerHTML = `<span class="flex-1">${msg}</span>`;
+            c.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateX(20px)';
+                el.style.transition = 'all 0.25s ease';
+                setTimeout(() => el.remove(), 250);
+            }, 3600);
+        }
+
+        // =====================================================================
+        // 5. DARK MODE
+        // =====================================================================
+        function initTheme() {
+            const saved = loadStorage(STORAGE.THEME, 'light');
+            applyTheme(saved);
+        }
+
+        function applyTheme(mode) {
+            const html = document.documentElement;
+            const sun = document.getElementById('iconSun');
+            const moon = document.getElementById('iconMoon');
+            if (mode === 'dark') {
+                html.classList.add('dark');
+                sun.classList.remove('hidden');
+                moon.classList.add('hidden');
+            } else {
+                html.classList.remove('dark');
+                sun.classList.add('hidden');
+                moon.classList.remove('hidden');
+            }
+            saveStorage(STORAGE.THEME, mode);
+            if (state.activeProductId && state.chartInstance) {
+                updatePriceChart(state.currentPeriod);
+            }
+        }
+
+        window.toggleDarkMode = function() {
+            const isDark = document.documentElement.classList.contains('dark');
+            applyTheme(isDark ? 'light' : 'dark');
+        };
+
+        // =====================================================================
+        // 6. AUTOCOMPLÉTION RECHERCHE & TENDANCES
+        // =====================================================================
+        function renderAutocomplete(query) {
+            const box = document.getElementById('searchAutocomplete');
+            if (!query || query.length < 1) {
+                box.classList.add('hidden');
+                return;
+            }
+            const q = query.toLowerCase();
+            const matches = PRODUCTS.filter(p => `${p.name} ${p.brand} ${p.category}`.toLowerCase().includes(q)).slice(0, 5);
+            if (matches.length === 0) {
+                box.innerHTML = `<div class="p-4 text-xs text-slate-400 text-center">Aucun produit trouvé pour « ${query} »</div>`;
+                box.classList.remove('hidden');
+                return;
+            }
+            box.innerHTML = matches.map(p => `
+                <button onclick="openProductModal('${p.id}'); document.getElementById('searchAutocomplete').classList.add('hidden')" class="w-full flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors text-left border-b last:border-0 border-slate-100 dark:border-slate-800">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-900 p-1 flex-shrink-0 flex items-center justify-center">${getProductSVG(p.svgType, p.accent)}</div>
+                        <div class="min-w-0">
+                            <p class="text-sm font-bold text-slate-900 dark:text-white truncate">${p.name}</p>
+                            <p class="text-[11px] text-slate-400">${p.brand} • ${p.category}</p>
+                        </div>
+                    </div>
+                    <div class="text-right flex-shrink-0">
+                        <span class="block text-sm font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">${formatPrice(p.bestPrice)}</span>
+                        ${p.discountPct > 0 ? `<span class="text-[10px] font-bold text-orange-500">-${p.discountPct}%</span>` : ''}
+                    </div>
+                </button>
+            `).join('');
+            box.classList.remove('hidden');
+        }
+
+        window.applyTrendingSearch = function(term) {
+            const input = document.getElementById('globalSearchInput');
+            input.value = term;
+            state.filters.search = term;
+            document.getElementById('clearSearchBtn').classList.remove('hidden');
+            renderProducts();
+            document.getElementById('productsGrid').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        };
+
+        window.clearSearch = function() {
+            document.getElementById('globalSearchInput').value = '';
+            document.getElementById('clearSearchBtn').classList.add('hidden');
+            document.getElementById('searchAutocomplete').classList.add('hidden');
+            state.filters.search = '';
+            renderProducts();
+        };
+
+        // =====================================================================
+        // 7. RENDU CATÉGORIES, OFFRES FLASH & CATALOGUE
+        // =====================================================================
+        function initFiltersUI() {
+            const pills = document.getElementById('categoryPills');
+            pills.innerHTML = CATEGORIES.map(c => `
+                <button onclick="selectCategory('${c.name}')" data-cat="${c.name}" class="cat-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all border flex items-center gap-1.5 ${
+                    c.name === 'Toutes'
+                        ? 'bg-indigo-600 text-white border-indigo-600 shadow-md shadow-indigo-600/20'
+                        : 'bg-white dark:bg-darkcard text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-indigo-400'
+                }">
+                    <span>${c.icon}</span> ${c.name}
+                </button>
+            `).join('');
+
+            const brands = [...new Set(PRODUCTS.map(p => p.brand))].sort();
+            document.getElementById('brandFiltersContainer').innerHTML = brands.map(b => `
+                <label class="flex items-center gap-2.5 cursor-pointer text-sm text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">
+                    <input type="checkbox" value="${b}" onchange="toggleBrandFilter('${b}')" class="brand-cb w-4 h-4 rounded text-indigo-600 border-slate-300 dark:border-slate-600 dark:bg-slate-800 cursor-pointer">
+                    ${b}
+                </label>
+            `).join('');
+        }
+
+        function renderFlashDeals() {
+            const topDeals = [...PRODUCTS].sort((a, b) => b.discountPct - a.discountPct).slice(0, 4);
+            document.getElementById('flashDealsGrid').innerHTML = topDeals.map(p => `
+                <div onclick="openProductModal('${p.id}')" class="cursor-pointer bg-white dark:bg-darkcard rounded-2xl border border-slate-200/80 dark:border-slate-800 p-3.5 hover:border-orange-400 dark:hover:border-orange-500/60 hover:shadow-md transition-all flex items-center gap-3.5 group">
+                    <div class="w-16 h-16 rounded-xl bg-slate-50 dark:bg-slate-900 p-1.5 flex-shrink-0 flex items-center justify-center group-hover:scale-105 transition-transform">
+                        ${getProductSVG(p.svgType, p.accent)}
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-1.5 mb-0.5">
+                            <span class="px-1.5 py-0.5 rounded-md bg-orange-500 text-white text-[10px] font-extrabold tabular-nums">-${p.discountPct}%</span>
+                            ${p.historicLow ? `<span class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 truncate">Plus bas historique</span>` : ''}
+                        </div>
+                        <h3 class="text-xs font-bold text-slate-900 dark:text-white truncate">${p.name}</h3>
+                        <div class="flex items-baseline gap-1.5 mt-1">
+                            <span class="font-display text-sm font-extrabold text-slate-900 dark:text-white tabular-nums">${formatPrice(p.bestPrice)}</span>
+                            <span class="text-[11px] text-slate-400 line-through tabular-nums">${formatPrice(p.oldPrice)}</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        window.selectCategory = function(cat) {
+            state.filters.category = cat;
+            document.querySelectorAll('.cat-pill').forEach(btn => {
+                const active = btn.dataset.cat === cat;
+                btn.className = `cat-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all border flex items-center gap-1.5 ${
+                    active
+                        ? 'bg-indigo-600 text-white border-indigo-600 shadow-md shadow-indigo-600/20'
+                        : 'bg-white dark:bg-darkcard text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-indigo-400'
+                }`;
+            });
+            renderProducts();
+        };
+
+        window.filterHistoricLows = function() {
+            state.filters.historicLowOnly = true;
+            document.getElementById('filterHistoricLow').checked = true;
+            renderProducts();
+            document.getElementById('productsGrid').scrollIntoView({ behavior: 'smooth' });
+        };
+
+        window.toggleBrandFilter = function(brand) {
+            const i = state.filters.brands.indexOf(brand);
+            if (i > -1) state.filters.brands.splice(i, 1);
+            else state.filters.brands.push(brand);
+            renderProducts();
+        };
+
+        window.toggleMobileFilters = function() {
+            document.getElementById('filtersSidebar').classList.toggle('hidden');
+        };
+
+        window.resetAllFilters = function() {
+            state.filters = { search: '', category: 'Toutes', brands: [], maxPrice: 2000, historicLowOnly: false, inStockOnly: false, freeShippingOnly: false, rating45Only: false, sortBy: 'popularity' };
+            document.getElementById('globalSearchInput').value = '';
+            document.getElementById('clearSearchBtn').classList.add('hidden');
+            document.getElementById('filterMaxPriceSlider').value = 2000;
+            document.getElementById('maxPriceLabel').textContent = '2 000 €';
+            document.getElementById('filterHistoricLow').checked = false;
+            document.getElementById('filterInStock').checked = false;
+            document.getElementById('filterFreeShipping').checked = false;
+            document.getElementById('filterRating45').checked = false;
+            document.getElementById('sortSelect').value = 'popularity';
+            document.querySelectorAll('.brand-cb').forEach(cb => cb.checked = false);
+            selectCategory('Toutes');
+        };
+
+        function getFilteredProducts() {
+            const f = state.filters;
+            let list = PRODUCTS.filter(p => {
+                if (f.search) {
+                    const q = f.search.toLowerCase();
+                    if (!`${p.name} ${p.brand} ${p.category} ${Object.values(p.specs).join(' ')}`.toLowerCase().includes(q)) return false;
+                }
+                if (f.category !== 'Toutes' && p.category !== f.category) return false;
+                if (f.brands.length > 0 && !f.brands.includes(p.brand)) return false;
+                if (p.bestPrice > f.maxPrice) return false;
+                if (f.historicLowOnly && !p.historicLow) return false;
+                if (f.inStockOnly && !p.hasStock) return false;
+                if (f.freeShippingOnly && !p.hasFreeShipping) return false;
+                if (f.rating45Only && p.rating < 4.5) return false;
+                return true;
+            });
+
+            switch (f.sortBy) {
+                case 'price_asc': list.sort((a, b) => a.bestPrice - b.bestPrice); break;
+                case 'price_desc': list.sort((a, b) => b.bestPrice - a.bestPrice); break;
+                case 'discount': list.sort((a, b) => b.discountPct - a.discountPct); break;
+                case 'rating': list.sort((a, b) => b.rating - a.rating); break;
+                default: list.sort((a, b) => b.popularity - a.popularity);
+            }
+            return list;
+        }
+
+        function renderProducts() {
+            const grid = document.getElementById('productsGrid');
+            const empty = document.getElementById('emptyState');
+            const list = getFilteredProducts();
+
+            document.getElementById('resultsCount').textContent = list.length;
+            document.getElementById('mobileResultCount').textContent = `${list.length} produit${list.length > 1 ? 's' : ''}`;
+
+            const hasActive = state.filters.search || state.filters.category !== 'Toutes' || state.filters.brands.length > 0 || state.filters.maxPrice < 2000 || state.filters.historicLowOnly || state.filters.inStockOnly || state.filters.freeShippingOnly || state.filters.rating45Only;
+            document.getElementById('activeFilterBadge').classList.toggle('hidden', !hasActive);
+
+            if (list.length === 0) {
+                grid.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            grid.innerHTML = list.map(p => {
+                const isFav = state.favorites.includes(p.id);
+                const isCompared = state.compareIds.includes(p.id);
+                const hasAlert = state.alerts.some(a => a.productId === p.id);
+                const isDown = p.trend30d[p.trend30d.length - 1] < p.trend30d[0];
+
+                return `
+                <article class="bg-white dark:bg-darkcard rounded-2xl border border-slate-200/80 dark:border-slate-800 hover:border-indigo-400/70 dark:hover:border-indigo-500/60 shadow-sm hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200 flex flex-col overflow-hidden group">
+                    <!-- Visuel -->
+                    <div onclick="openProductModal('${p.id}')" class="relative bg-slate-50/90 dark:bg-slate-900/60 p-5 cursor-pointer flex items-center justify-center border-b border-slate-100 dark:border-slate-800/80">
+                        <div class="absolute top-3 left-3 flex flex-col gap-1.5 items-start">
+                            ${p.discountPct > 0 ? `<span class="px-2 py-0.5 rounded-lg bg-orange-500 text-white text-[11px] font-extrabold shadow-sm tabular-nums">-${p.discountPct}%</span>` : ''}
+                            ${p.historicLow ? `<span class="px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 text-[10px] font-bold">Plus bas hist.</span>` : ''}
+                        </div>
+                        <button onclick="event.stopPropagation(); toggleFavorite('${p.id}', this)" class="absolute top-3 right-3 p-2 rounded-xl bg-white/90 dark:bg-slate-800/90 hover:bg-white dark:hover:bg-slate-700 shadow-sm border border-slate-200/80 dark:border-slate-700 transition-transform active:scale-90" title="Favori">
+                            <svg class="w-4 h-4 ${isFav ? 'text-rose-500 fill-rose-500' : 'text-slate-400'}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+                        </button>
+                        <div class="w-full group-hover:scale-105 transition-transform duration-300">
+                            ${getProductSVG(p.svgType, p.accent)}
                         </div>
                     </div>
 
-                    <!-- Infos clés & Alerte -->
-                    <div class="lg:w-1/2 flex flex-col gap-5">
-                        <div>
-                            <span id="detailCat" class="text-xs uppercase font-extrabold tracking-wider text-amber-600 bg-amber-50 px-2 py-1 rounded"></span>
-                            <h1 id="detailName" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2 leading-snug"></h1>
-                            <div class="flex items-center gap-3 mt-3">
-                                <span id="detailRating" class="flex text-amber-400"></span>
-                                <span id="detailReviewCount" class="text-sm text-gray-500"></span>
+                    <!-- Détails -->
+                    <div class="p-4 flex-1 flex flex-col">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <span class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">${p.brand}</span>
+                            <div class="flex items-center gap-1 text-xs font-bold text-slate-700 dark:text-slate-200 tabular-nums">
+                                <span class="text-amber-400">★</span> ${p.rating.toFixed(1)}
+                                <span class="text-slate-400 font-normal">(${p.reviewsCount})</span>
                             </div>
                         </div>
 
-                        <!-- Prix principal -->
-                        <div class="bg-slate-50 p-4 rounded-xl border flex flex-wrap items-center justify-between gap-4">
+                        <h3 onclick="openProductModal('${p.id}')" class="font-display font-bold text-slate-900 dark:text-white text-sm sm:text-base leading-snug mb-2 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors line-clamp-2">
+                            ${p.name}
+                        </h3>
+
+                        <!-- Sparkline 30J + Alerte -->
+                        <div class="flex items-center justify-between gap-2 mb-3 py-1.5 px-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800/80">
+                            <div class="text-[11px] text-slate-500 dark:text-slate-400">
+                                Tendance 30j
+                                ${hasAlert ? `<span class="block text-amber-600 dark:text-amber-400 font-bold">🔔 Alerte active</span>` : ''}
+                            </div>
+                            ${getSparklineSVG(p.trend30d, isDown)}
+                        </div>
+
+                        <div class="mt-auto pt-3 border-t border-slate-100 dark:border-slate-800 flex items-end justify-between gap-2">
                             <div>
-                                <span class="text-xs text-gray-500 font-semibold block">Dès aujourd'hui pour</span>
-                                <span id="detailMainPrice" class="text-3xl sm:text-4xl font-black text-slate-950"></span>
+                                <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 block">${p.offers.length} offres dès</span>
+                                <div class="flex items-baseline gap-1.5">
+                                    <span class="font-display text-xl font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">${formatPrice(p.bestPrice)}</span>
+                                    ${p.discountPct > 0 ? `<span class="text-xs text-slate-400 line-through tabular-nums">${formatPrice(p.oldPrice)}</span>` : ''}
+                                </div>
                             </div>
-                            <button id="addFavDetailBtn" onclick="" class="border border-slate-300 hover:bg-slate-100 text-slate-700 px-4 py-2.5 rounded-lg font-bold flex items-center gap-2 transition">
-                                <i class="fa-regular fa-star"></i> Suivre / Favoris
-                            </button>
+                            <label onclick="event.stopPropagation()" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
+                                isCompared
+                                    ? 'bg-indigo-600 border-indigo-600 text-white'
+                                    : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-indigo-400'
+                            }">
+                                <input type="checkbox" ${isCompared ? 'checked' : ''} onchange="toggleCompare('${p.id}')" class="hidden">
+                                <span>${isCompared ? '✓ Comparé' : '+ Comparer'}</span>
+                            </label>
                         </div>
+                    </div>
+                </article>`;
+            }).join('');
+        }
 
-                        <!-- Alerte Prix -->
-                        <div class="bg-amber-50 border border-amber-200 p
+        // =====================================================================
+        // 8. COMPARATEUR CÔTE À CÔTE (JUSQU'À 3 PRODUITS)
+        // =====================================================================
+        window.toggleCompare = function(id) {
+            const idx = state.compareIds.indexOf(id);
+            if (idx > -1) {
+                state.compareIds.splice(idx, 1);
+            } else {
+                if (state.compareIds.length >= 3) {
+                    showToast("Vous pouvez comparer jusqu'à 3 produits maximum.", 'warning');
+                    renderProducts();
+                    return;
+                }
+                state.compareIds.push(id);
+            }
+            updateCompareBar();
+            renderProducts();
+        };
+
+        window.clearCompare = function() {
+            state.compareIds = [];
+            updateCompareBar();
+            renderProducts();
+        };
+
+        function updateCompareBar() {
+            const bar = document.getElementById('compareFloatingBar');
+            document.getElementById('compareCount').textContent = state.compareIds.length;
+            if (state.compareIds.length === 0) {
+                bar.classList.add('hidden');
+                return;
+            }
+            bar.classList.remove('hidden');
+            document.getElementById('compareBarItems').innerHTML = state.compareIds.map(id => {
+                const p = PRODUCTS.find(x => x.id === id);
+                return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800 dark:bg-slate-700 text-xs font-medium whitespace-nowrap">
+                    <span class="max-w-[110px] truncate">${p.name}</span>
+                    <button onclick="toggleCompare('${id}')" class="text-slate-400 hover:text-white">×</button>
+                </span>`;
+            }).join('');
+        }
+
+        window.openCompareModal = function() {
+            if (state.compareIds.length < 2) {
+                showToast("Sélectionnez au moins 2 produits pour les comparer.", 'info');
+                return;
+            }
+            const items = state.compareIds.map(id => PRODUCTS.find(x => x.id === id));
+            const bestPriceVal = Math.min(...items.map(i => i.bestPrice));
+            const bestRatingVal = Math.max(...items.map(i => i.rating));
+            const allSpecKeys = [...new Set(items.flatMap(i => Object.keys(i.specs)))];
+
+            let html = `<table class="w-full text-left border-collapse min-w-[600px]">
+                <thead>
+                    <tr class="border-b border-slate-200 dark:border-slate-800">
+                        <th class="py-3 pr-4 w-40 text-xs font-bold uppercase text-slate-400">Critère</th>
+                        ${items.map(p => `
+                            <th class="py-3 px-4 align-top">
+                                <div class="bg-slate-50 dark:bg-slate-900 rounded-2xl p-3 mb-2">${getProductSVG(p.svgType, p.accent)}</div>
+                                <div class="font-display text-sm font-bold text-slate-900 dark:text-white">${p.name}</div>
+                                <div class="text-xs text-indigo-600 dark:text-indigo-400 font-semibold">${p.brand}</div>
+                            </th>
+                        `).join('')}
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+                    <tr>
+                        <td class="py-3.5 pr-4 font-semibold text-slate-500">Meilleur prix</td>
+                        ${items.map(p => `<td class="py-3.5 px-4 font-display font-extrabold tabular-nums ${p.bestPrice === bestPriceVal ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-50/50 dark:bg-emerald-500/10 rounded-lg' : 'text-slate-900 dark:text-white'}">${formatPrice(p.bestPrice)} ${p.bestPrice === bestPriceVal ? '🏆' : ''}</td>`).join('')}
+                    </tr>
+                    <tr>
+                        <td class="py-3.5 pr-4 font-semibold text-slate-500">Note clients</td>
+                        ${items.map(p => `<td class="py-3.5 px-4 font-bold tabular-nums ${p.rating === bestRatingVal ? 'text-amber-500 bg-amber-50/40 dark:bg-amber-500/10' : 'text-slate-700 dark:text-slate-300'}">★ ${p.rating.toFixed(1)}/5</td>`).join('')}
+                    </tr>
+                    <tr>
+                        <td class="py-3.5 pr-4 font-semibold text-slate-500">Marchands</td>
+                        ${items.map(p => `<td class="py-3.5 px-4 text-slate-600 dark:text-slate-300">${p.offers.length} offres (dès ${p.bestOffer.merchant})</td>`).join('')}
+                    </tr>
+                    ${allSpecKeys.map(k => `
+                        <tr>
+                            <td class="py-3 pr-4 font-semibold text-slate-500 text-xs">${k}</td>
+                            ${items.map(p => `<td class="py-3 px-4 text-xs text-slate-700 dark:text-slate-300">${p.specs[k] || '—'}</td>`).join('')}
+                        </tr>
+                    `).join('')}
+                </tbody>
+            </table>`;
+
+            document.getElementById('compareModalContent').innerHTML = html;
+            document.getElementById('compareModal').classList.remove('hidden');
+        };
+
+        window.closeCompareModal = function() {
+            document.getElementById('compareModal').classList.add('hidden');
+        };
+
+        // =====================================================================
+        // 9. FICHE PRODUIT DÉTAILLÉE (ONGLETS, OFFRES, CHART.JS, AVIS)
+        // =====================================================================
+        window.openProductModal = function(productId) {
+            const p = PRODUCTS.find(x => x.id === productId);
+            if (!p) return;
+            state.activeProductId = productId;
+
+            // Enregistrer dans "Récemment consultés"
+            state.recent = [productId, ...state.recent.filter(id => id !== productId)].slice(0, 8);
+            persistCurrentUser();
+
+            document.getElementById('modalProductCategory').textContent = p.category;
+            document.getElementById('modalProductTitle').textContent = p.name;
+            document.getElementById('modalProductBrand').textContent = p.brand;
+            document.getElementById('modalProductDesc').textContent = p.description;
+            document.getElementById('modalProductImage').innerHTML = getProductSVG(p.svgType, p.accent);
+            document.getElementById('modalProductRating').innerHTML = `★ ${p.rating.toFixed(1)}/5 <span class="text-slate-400 font-normal text-xs">(${p.reviewsCount})</span>`;
+            document.getElementById('modalHistoricBadge').classList.toggle('hidden', !p.historicLow);
+
+            // Indicateur "Bon moment pour acheter ?"
+            const diffPct = Math.round(((p.avg6m - p.bestPrice) / p.avg6m) * 100);
+            const timingBox = document.getElementById('buyTimingBox');
+            if (diffPct >= 8) {
+                timingBox.className = 'rounded-2xl p-3.5 border flex items-center gap-3 bg-emerald-50/80 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/25 text-emerald-800 dark:text-emerald-300';
+                timingBox.innerHTML = `<span class="text-xl">🟢</span><div class="text-xs"><strong class="block text-sm">Excellent moment pour acheter</strong>Actuellement <strong>${diffPct}% sous la moyenne</strong> des 6 derniers mois (${formatPrice(p.avg6m)}).</div>`;
+            } else {
+                timingBox.className = 'rounded-2xl p-3.5 border flex items-center gap-3 bg-indigo-50/80 dark:bg-indigo-500/10 border-indigo-200 dark:border-indigo-500/25 text-indigo-800 dark:text-indigo-300';
+                timingBox.innerHTML = `<span class="text-xl">🔵</span><div class="text-xs"><strong class="block text-sm">Prix cohérent avec le marché</strong>Proche de la moyenne 6 mois (${formatPrice(p.avg6m)}). Créez une alerte pour viser plus bas.</div>`;
+            }
+
+            document.getElementById('modalBestPrice').textContent = formatPrice(p.bestPrice);
+            const oldEl = document.getElementById('modalOldPrice');
+            oldEl.textContent = formatPrice(p.oldPrice);
+            oldEl.classList.toggle('hidden', p.discountPct <= 0);
+            document.getElementById('modalBestMerchant').textContent = `chez ${p.bestOffer.merchant} • ${p.bestOffer.shipping === 0 ? 'Livraison gratuite' : '+ ' + formatPrice(p.bestOffer.shipping)}`;
+
+            // Slider Alerte Prix
+            const slider = document.getElementById('alertTargetSlider');
+            const numInput = document.getElementById('alertTargetInput');
+            const minA = Math.max(20, Math.floor(p.bestPrice * 0.6));
+            const maxA = Math.floor(p.bestPrice * 0.98);
+            const existingAlert = state.alerts.find(a => a.productId === p.id);
+            const initialVal = existingAlert ? existingAlert.targetPrice : Math.floor(p.bestPrice * 0.9);
+            slider.min = minA; slider.max = maxA; slider.value = initialVal;
+            numInput.value = initialVal;
+            document.getElementById('alertTargetPreview').textContent = formatPrice(initialVal);
+
+            // Compteurs onglets
+            document.getElementById('ptabOffersCount').textContent = p.offers.length;
+            const prodReviews = getProductReviews(p.id);
+            document.getElementById('ptabReviewsCount').textContent = prodReviews.length;
+
+            // Fiche technique
+            document.getElementById('modalSpecsTable').innerHTML = Object.entries(p.specs).map(([k, v]) => `
+                <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800 flex justify-between gap-4 text-sm">
+                    <span class="text-slate-500 dark:text-slate-400 font-medium">${k}</span>
+                    <span class="font-bold text-slate-900 dark:text-white text-right">${v}</span>
+                </div>
+            `).join('');
+
+            updateModalFavIcon();
+            renderOffersTable();
+            renderReviewsList();
+            renderReviewStars();
+            switchProductTab('offers');
+
+            document.getElementById('productModal').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        };
+
+        window.closeProductModal = function() {
+            document.getElementById('productModal').classList.add('hidden');
+            document.body.style.overflow = '';
+        };
+
+        window.switchProductTab = function(tab) {
+            ['offers', 'history', 'specs', 'reviews'].forEach(t => {
+                const active = t === tab;
+                document.getElementById(`ptab-${t}`).className = active
+                    ? 'py-3.5 text-sm font-bold border-b-2 border-indigo-600 text-indigo-600 dark:text-indigo-400 whitespace-nowrap'
+                    : 'py-3.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 whitespace-nowrap';
+                document.getElementById(`pview-${t}`).classList.toggle('hidden', !active);
+            });
+            if (tab === 'history') updatePriceChart(state.currentPeriod);
+        };
+
+        window.renderOffersTable = function() {
+            const p = PRODUCTS.find(x => x.id === state.activeProductId);
+            if (!p) return;
+            const incShip = document.getElementById('toggleIncludeShipping').checked;
+            const offers = [...p.offers].sort((a, b) => incShip ? (a.price + a.shipping) - (b.price + b.shipping) : a.price - b.price);
+
+            document.getElementById('modalOffersTableBody').innerHTML = offers.map((o, i) => {
+                const total = o.price + o.shipping;
+                const isBest = i === 0;
+                return `
+                <tr class="${isBest ? 'bg-emerald-50/40 dark:bg-emerald-500/10' : ''} hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                    <td class="py-3.5 px-4">
+                        <div class="flex items-center gap-2">
+                            <span class="font-bold text-slate-900 dark:text-white">${o.merchant}</span>
+                            ${isBest ? `<span class="px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[10px] font-extrabold uppercase">Meilleure offre</span>` : ''}
+                        </div>
+                        <span class="text-xs text-slate-400">★ ${o.rating.toFixed(1)}/5</span>
+                    </td>
+                    <td class="py-3.5 px-4 text-xs">
+                        <span class="font-semibold ${o.inStock ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}">${o.inStock ? '● En stock' : '● Rupture'}</span>
+                        <span class="block text-slate-400">${o.delivery}</span>
+                    </td>
+                    <td class="py-3.5 px-4 text-right font-semibold tabular-nums">${formatPrice(o.price)}</td>
+                    <td class="py-3.5 px-4 text-right text-xs tabular-nums ${o.shipping === 0 ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-slate-500'}">${o.shipping === 0 ? 'Gratuite' : formatPrice(o.shipping)}</td>
+                    <td class="py-3.5 px-4 text-right font-display font-extrabold text-slate-900 dark:text-white tabular-nums">${formatPrice(incShip ? total : o.price)}</td>
+                    <td class="py-3.5 px-4 text-right">
+                        <button onclick="showToast('Redirection vers ${o.merchant} (${formatPrice(total)})...', 'info')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold ${isBest ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-indigo-600 hover:bg-indigo-700'} text-white transition-colors whitespace-nowrap">Voir ↗</button>
+                    </td>
+                </tr>`;
+            }).join('');
+        };
+
+        window.updatePriceChart = function(period) {
+            state.currentPeriod = period;
+            document.querySelectorAll('.chart-period-btn').forEach(btn => {
+                const active = btn.dataset.period === period;
+                btn.className = active
+                    ? 'chart-period-btn px-3 py-1 text-xs font-bold rounded-lg bg-indigo-600 text-white'
+                    : 'chart-period-btn px-3 py-1 text-xs font-semibold rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-white';
+            });
+
+            const p = PRODUCTS.find(x => x.id === state.activeProductId);
+            if (!p) return;
+
+            const n = period === '30d' ? 10 : 12;
+            const labels = [];
+            const data = [];
+            const now = new Date();
+            for (let i = n - 1; i >= 0; i--) {
+                const d = new Date(now);
+                if (period === '30d') d.setDate(d.getDate() - i * 3);
+                else if (period === '3m') d.setDate(d.getDate() - i * 8);
+                else if (period === '6m') d.setDate(d.getDate() - i * 15);
+                else d.setMonth(d.getMonth() - i);
+                labels.push(d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' }));
+                if (i === 0) data.push(Number(p.bestPrice.toFixed(2)));
+                else {
+                    const wave = Math.sin(i * 1.4) * (p.oldPrice - p.bestPrice) * 0.25;
+                    const val = p.bestPrice + (p.oldPrice - p.bestPrice) * (i / n) * 0.9 + wave;
+                    data.push(Number(Math.max(p.bestPrice * 0.96, val).toFixed(2)));
+                }
+            }
+
+            const minV = Math.min(...data);
+            const maxV = Math.max(...data);
+            const avgV = data.reduce((a, b) => a + b, 0) / data.length;
+            document.getElementById('kpiMinPrice').textContent = formatPrice(minV);
+            document.getElementById('kpiAvgPrice').textContent = formatPrice(avgV);
+            document.getElementById('kpiMaxPrice').textContent = formatPrice(maxV);
+
+            const isDark = document.documentElement.classList.contains('dark');
+            const ctx = document.getElementById('priceHistoryChart').getContext('2d');
+            const grad = ctx.createLinearGradient(0, 0, 0, 240);
+            grad.addColorStop(0, 'rgba(79, 70, 229, 0.28)');
+            grad.addColorStop(1, 'rgba(79, 70, 229, 0.0)');
+
+            const datasets = [{
+                label: 'Meilleur prix',
+                data,
+                borderColor: '#4F46E5',
+                backgroundColor: grad,
+                borderWidth: 2.5,
+                fill: true,
+                tension: 0.35,
+                pointRadius: 3,
+                pointHoverRadius: 6
+            }];
+
+            const existingAlert = state.alerts.find(a => a.productId === p.id);
+            if (existingAlert) {
+                datasets.push({
+                    label: 'Votre alerte cible',
+                    data: Array(n).fill(existingAlert.targetPrice),
+                    borderColor: '#F97316',
+                    borderWidth: 2,
+                    borderDash: [6, 4],
+                    pointRadius: 0,
+                    fill: false
+                });
+            }
+
+            if (state.chartInstance) state.chartInstance.destroy();
+            state.chartInstance = new Chart(ctx, {
+                type: 'line',
+                data: { labels, datasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: !!existingAlert, labels: { color: isDark ? '#CBD5E1' : '#475569', font: { size: 11 } } },
+                        tooltip: { callbacks: { label: c => ` ${c.dataset.label} : ${formatPrice(c.parsed.y)}` } }
+                    },
+                    scales: {
+                        y: {
+                            grid: { color: isDark ? '#1E293B' : '#E2E8F0' },
+                            ticks: { color: isDark ? '#94A3B8' : '#64748B', callback: v => `${v} €`, font: { size: 11 } }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: isDark ? '#94A3B8' : '#64748B', font: { size: 11 } }
+                        }
+                    }
+                }
+            });
+        };
+
+        // Avis vérifiés
+        function getProductReviews(productId) {
+            const custom = state.reviews[productId] || [];
+            const def = DEFAULT_REVIEWS[productId] || [];
+            return [...custom, ...def];
+        }
+
+        function renderReviewStars() {
+            const c = document.getElementById('reviewStarPicker');
+            c.innerHTML = [1, 2, 3, 4, 5].map(n => `
+                <button type="button" onclick="state.selectedReviewStars=${n}; renderReviewStars()" class="text-lg transition-transform hover:scale-110 ${n <= state.selectedReviewStars ? 'text-amber-400' : 'text-slate-300 dark:text-slate-600'}">★</button>
+            `).join('');
+        }
+
+        function renderReviewsList() {
+            const list = getProductReviews(state.activeProductId);
+            const c = document.getElementById('reviewsList');
+            if (list.length === 0) {
+                c.innerHTML = `<p class="text-center text-sm text-slate-400 py-6">Soyez le premier à donner votre avis sur ce produit !</p>`;
+                return;
+            }
+            c.innerHTML = list.map(r => `
+                <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/40">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-sm font-bold text-slate-900 dark:text-white">${r.author}</span>
+                        <span class="text-xs text-slate-400">${r.date}</span>
+                    </div>
+                    <div class="text-amber-400 text-xs mb-1.5">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</div>
+                    <p class="text-sm text-slate-600 dark:text-slate-300">${r.text}</p>
+                </div>
+            `).join('');
+        }
+
+        window.handlePostReview = function(e) {
+            e.preventDefault();
+            if (!state.user) {
+                showToast("Connectez-vous pour publier un avis.", 'warning');
+                openAuthModal('login');
+                return;
+            }
+            const text = document.getElementById('reviewCommentInput').value.trim();
+            if (!text) return;
+            if (!state.reviews[state.activeProductId]) state.reviews[state.activeProductId] = [];
+            state.reviews[state.activeProductId].unshift({
+                author: state.user.name,
+                rating: state.selectedReviewStars,
+                date: "À l'instant",
+                text
+            });
+            saveStorage(STORAGE.REVIEWS, state.reviews);
+            document.getElementById('reviewCommentInput').value = '';
+            document.getElementById('ptabReviewsCount').textContent = getProductReviews(state.activeProductId).length;
+            renderReviewsList();
+            showToast("Merci ! Votre avis a été publié.", 'success');
+        };
+
+        // =====================================================================
+        // 10. FAVORIS, ALERTES PRIX & SIMULATION
+        // =====================================================================
+        window.toggleFavorite = function(id, btnEl) {
+            if (!state.user) {
+                showToast("Connectez-vous pour enregistrer vos favoris.", 'warning');
+                openAuthModal('login');
+                return;
+            }
+            const idx = state.favorites.indexOf(id);
+            if (idx > -1) {
+                state.favorites.splice(idx, 1);
+                showToast("Retiré des favoris.", 'info');
+            } else {
+                state.favorites.push(id);
+                if (btnEl) btnEl.classList.add('heart-pop');
+                showToast("Ajouté à vos favoris !", 'success');
+            }
+            persistCurrentUser();
+            updateNavUI();
+            renderProducts();
+        };
+
+        function updateModalFavIcon() {
+            const isFav = state.favorites.includes(state.activeProductId);
+            document.getElementById('modalFavIcon').className = isFav ? 'w-5 h-5 text-rose-500 fill-rose-500' : 'w-5 h-5 text-slate-400';
+        }
+        window.toggleFavoriteFromModal = function() {
+            toggleFavorite(state.activeProductId);
+            updateModalFavIcon();
+        };
+
+        window.savePriceAlertFromModal = function() {
+            if (!state.user) {
+                showToast("Connectez-vous pour activer une alerte prix.", 'warning');
+                openAuthModal('login');
+                return;
+            }
+            const target = parseFloat(document.getElementById('alertTargetInput').value);
+            if (isNaN(target) || target <= 0) return;
+            const idx = state.alerts.findIndex(a => a.productId === state.activeProductId);
+            if (idx > -1) state.alerts[idx].targetPrice = target;
+            else state.alerts.push({ productId: state.activeProductId, targetPrice: target });
+            persistCurrentUser();
+            updateNavUI();
+            renderProducts();
+            if (state.chartInstance) updatePriceChart(state.currentPeriod);
+            showToast(`🔔 Alerte prix activée à ${formatPrice(target)} !`, 'success');
+        };
+
+        window.simulatePriceDrop = function() {
+            const p = state.alerts.length > 0
+                ? PRODUCTS.find(x => x.id === state.alerts[0].productId)
+                : PRODUCTS[0];
+            const target = state.alerts.length > 0 ? state.alerts[0].targetPrice : Math.floor(p.bestPrice * 0.9);
+            const droppedPrice = Math.max(19, target - 10);
+
+            state.triggeredAlertsCount++;
+            updateNavUI();
+            showToast(`🔥 Baisse détectée ! ${p.name} est passé à ${formatPrice(droppedPrice)} chez Amazon.fr !`, 'warning');
+        };
+
+        // =====================================================================
+        // 11. AUTHENTIFICATION & ESPACE PERSONNEL
+        // =====================================================================
+        window.openAuthModal = function(tab = 'login') {
+            document.getElementById('authModal').classList.remove('hidden');
+            switchAuthTab(tab);
+        };
+        window.closeAuthModal = function() {
+            document.getElementById('authModal').classList.add('hidden');
+        };
+
+        window.switchAuthTab = function(tab) {
+            document.getElementById('authErrorBox').classList.add('hidden');
+            const isLogin = tab === 'login';
+            document.getElementById('tabLoginBtn').className = isLogin ? 'py-2 text-sm font-bold rounded-lg bg-white dark:bg-darkcard text-slate-900 dark:text-white shadow-sm' : 'py-2 text-sm font-semibold rounded-lg text-slate-500 dark:text-slate-400';
+            document.getElementById('tabRegisterBtn').className = !isLogin ? 'py-2 text-sm font-bold rounded-lg bg-white dark:bg-darkcard text-slate-900 dark:text-white shadow-sm' : 'py-2 text-sm font-semibold rounded-lg text-slate-500 dark:text-slate-400';
+            document.getElementById('loginForm').classList.toggle('hidden', !isLogin);
+            document.getElementById('registerForm').classList.toggle('hidden', isLogin);
+        };
+
+        window.togglePasswordVisibility = function(id) {
+            const el = document.getElementById(id);
+            el.type = el.type === 'password' ? 'text' : 'password';
+        };
+
+        window.updatePasswordStrength = function(pwd) {
+            const checks = {
+                len: pwd.length >= 8,
+                upper: /[A-Z]/.test(pwd),
+                num: /[0-9]/.test(pwd),
+                sym: /[^A-Za-z0-9]/.test(pwd)
+            };
+            let score = 0;
+            Object.entries(checks).forEach(([k, ok]) => {
+                if (ok) score++;
+                const el = document.getElementById(`crit-${k}`);
+                el.className = ok ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-slate-400';
+                el.textContent = (ok ? '✓ ' : '○ ') + el.textContent.slice(2);
+            });
+            const bar = document.getElementById('pwdStrengthBar');
+            const colors = ['bg-slate-300', 'bg-rose-500', 'bg-orange-500', 'bg-amber-400', 'bg-emerald-500'];
+            bar.style.width = `${score * 25}%`;
+            bar.className = `h-full transition-all duration-300 ${colors[score]}`;
+        };
+
+        window.loginDemoAccount = function() {
+            const demoEmail = 'demo@denicheprix.fr';
+            const users = loadStorage(STORAGE.USERS, {});
+            if (!users[demoEmail]) {
+                users[demoEmail] = {
+                    name: 'Alex Démo',
+                    email: demoEmail,
+                    password: 'Demo2026!',
+                    favorites: ['p1', 'p3'],
+                    alerts: [{ productId: 'p1', targetPrice: 590 }, { productId: 'p4', targetPrice: 699 }],
+                    recent: ['p1', 'p2', 'p3']
+                };
+                saveStorage(STORAGE.USERS, users);
+            }
+            loadUserSession(users[demoEmail]);
+            closeAuthModal();
+            showToast("Connecté au compte Démo (Alex Démo) !", 'success');
+        };
+
+        window.handleRegister = function(e) {
+            e.preventDefault();
+            const name = document.getElementById('regName').value.trim();
+            const email = document.getElementById('regEmail').value.trim().toLowerCase();
+            const password = document.getElementById('regPassword').value;
+            const errBox = document.getElementById('authErrorBox');
+
+            if (password.length < 6) {
+                errBox.textContent = "Le mot de passe doit contenir au moins 6 caractères.";
+                errBox.classList.remove('hidden');
+                return;
+            }
+            const users = loadStorage(STORAGE.USERS, {});
+            if (users[email]) {
+                errBox.textContent = "Cette adresse e-mail est déjà utilisée.";
+                errBox.classList.remove('hidden');
+                return;
+            }
+            users[email] = { name, email, password, favorites: [], alerts: [], recent: [] };
+            saveStorage(STORAGE.USERS, users);
+            loadUserSession(users[email]);
+            closeAuthModal();
+            document.getElementById('registerForm').reset();
+            showToast(`Bienvenue sur DénichePrix, ${name} !`, 'success');
+        };
+
+        window.handleLogin = function(e) {
+            e.preventDefault();
+            const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+            const password = document.getElementById('loginPassword').value;
+            const errBox = document.getElementById('authErrorBox');
+            const users = loadStorage(STORAGE.USERS, {});
+            if (!users[email] || users[email].password !== password) {
+                errBox.textContent = "E-mail ou mot de passe incorrect. Essayez le Compte Démo !";
+                errBox.classList.remove('hidden');
+                return;
+            }
+            loadUserSession(users[email]);
+            closeAuthModal();
+            document.getElementById('loginForm').reset();
+            showToast(`Ravi de vous revoir, ${users[email].name} !`, 'success');
+        };
+
+        function loadUserSession(userObj) {
+            state.user = { name: userObj.name, email: userObj.email };
+            state.favorites = userObj.favorites || [];
+            state.alerts = userObj.alerts || [];
+            state.recent = userObj.recent || [];
+            saveStorage(STORAGE.SESSION, state.user);
+            updateNavUI();
+            renderProducts();
+        }
+
+        window.handleLogout = function() {
+            state.user = null;
+            state.favorites = [];
+            state.alerts = [];
+            state.recent = [];
+            state.triggeredAlertsCount = 0;
+            saveStorage(STORAGE.SESSION, null);
+            closeAccountModal();
+            updateNavUI();
+            renderProducts();
+            showToast("Déconnexion réussie.", 'info');
+        };
+
+        function updateNavUI() {
+            document.getElementById('navFavCount').textContent = state.favorites.length;
+            const bellBadge = document.getElementById('navBellBadge');
+            const totalBell = state.triggeredAlertsCount + state.alerts.length;
+            bellBadge.textContent = totalBell;
+            bellBadge.classList.toggle('hidden', totalBell === 0);
+
+            const container = document.getElementById('navAuthContainer');
+            if (state.user) {
+                const init = state.user.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+                container.innerHTML = `
+                    <button onclick="openAccountModal('favorites')" class="flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 transition-colors">
+                        <span class="w-7 h-7 rounded-lg bg-gradient-to-br from-indigo-600 to-violet-600 text-white text-xs font-extrabold flex items-center justify-center">${init}</span>
+                        <span class="hidden sm:inline text-xs font-bold text-slate-800 dark:text-slate-100 max-w-[90px] truncate">${state.user.name}</span>
+                    </button>`;
+            } else {
+                container.innerHTML = `
+                    <button onclick="openAuthModal('login')" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-md shadow-indigo-600/20 transition-all">
+                        Connexion
+                    </button>`;
+            }
+        }
+
+        window.openAccountModal = function(tab = 'favorites') {
+            if (!state.user) {
+                showToast("Connectez-vous pour accéder à votre espace.", 'info');
+                openAuthModal('login');
+                return;
+            }
+            const init = state.user.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+            document.getElementById('accountAvatar').textContent = init;
+            document.getElementById('accountName').textContent = state.user.name;
+            document.getElementById('accountEmail').textContent = state.user.email;
+            document.getElementById('profileNameVal').textContent = state.user.name;
+            document.getElementById('profileEmailVal').textContent = state.user.email;
+            switchAccountTab(tab);
+            document.getElementById('accountModal').classList.remove('hidden');
+        };
+
+        window.closeAccountModal = function() {
+            document.getElementById('accountModal').classList.add('hidden');
+        };
+
+        window.switchAccountTab = function(tab) {
+            ['favorites', 'alerts', 'recent', 'profile'].forEach(t => {
+                const active = t === tab;
+                document.getElementById(`accTab-${t}`).className = active
+                    ? 'pb-3 text-sm font-bold border-b-2 border-indigo-600 text-indigo-600 dark:text-indigo-400 whitespace-nowrap'
+                    : 'pb-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 whitespace-nowrap';
+                document.getElementById(`accView-${t}`).classList.toggle('hidden', !active);
+            });
+            if (tab === 'favorites') renderAccountFavorites();
+            if (tab === 'alerts') renderAccountAlerts();
+            if (tab === 'recent') renderAccountRecent();
+        };
+
+        function renderAccountFavorites() {
+            const c = document.getElementById('accView-favorites');
+            if (state.favorites.length === 0) {
+                c.innerHTML = `<p class="text-center text-sm text-slate-400 py-8">Aucun favori pour le moment.</p>`;
+                return;
+            }
+            c.innerHTML = state.favorites.map(id => {
+                const p = PRODUCTS.find(x => x.id === id);
+                if (!p) return '';
+                return `<div class="flex items-center justify-between gap-3 p-3 rounded-2xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                    <div class="flex items-center gap-3 min-w-0 cursor-pointer" onclick="closeAccountModal(); openProductModal('${p.id}')">
+                        <div class="w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-900 p-1 flex-shrink-0 flex items-center justify-center">${getProductSVG(p.svgType, p.accent)}</div>
+                        <div class="min-w-0">
+                            <p class="text-sm font-bold text-slate-900 dark:text-white truncate">${p.name}</p>
+                            <span class="text-xs font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">${formatPrice(p.bestPrice)}</span>
+                        </div>
+                    </div>
+                    <button onclick="toggleFavorite('${p.id}'); renderAccountFavorites()" class="p-2 text-slate-400 hover:text-rose-500">✕</button>
+                </div>`;
+            }).join('');
+        }
+
+        function renderAccountAlerts() {
+            const c = document.getElementById('accountAlertsList');
+            if (state.alerts.length === 0) {
+                c.innerHTML = `<p class="text-center text-sm text-slate-400 py-8">Aucune alerte prix active.</p>`;
+                return;
+            }
+            c.innerHTML = state.alerts.map(a => {
+                const p = PRODUCTS.find(x => x.id === a.productId);
+                if (!p) return '';
+                const pct = Math.min(100, Math.max(15, Math.round((a.targetPrice / p.bestPrice) * 100)));
+                return `<div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <h4 onclick="closeAccountModal(); openProductModal('${p.id}')" class="text-sm font-bold text-slate-900 dark:text-white truncate cursor-pointer hover:text-indigo-600">${p.name}</h4>
+                        <button onclick="deleteAlert('${p.id}')" class="text-xs font-semibold text-rose-500 hover:underline">Supprimer</button>
+                    </div>
+                    <div class="flex justify-between text-xs tabular-nums">
+                        <span class="text-slate-500">Actuel : <strong class="text-slate-800 dark:text-slate-200">${formatPrice(p.bestPrice)}</strong></span>
+                        <span class="text-orange-500 font-bold">Cible : ${formatPrice(a.targetPrice)}</span>
+                    </div>
+                    <div class="h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                        <div class="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 rounded-full" style="width:${pct}%"></div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        window.deleteAlert = function(id) {
+            state.alerts = state.alerts.filter(a => a.productId !== id);
+            persistCurrentUser();
+            updateNavUI();
+            renderProducts();
+            renderAccountAlerts();
+        };
+
+        function renderAccountRecent() {
+            const c = document.getElementById('accView-recent');
+            if (state.recent.length === 0) {
+                c.innerHTML = `<p class="text-center text-sm text-slate-400 py-8">Aucun produit consulté récemment.</p>`;
+                return;
+            }
+            c.innerHTML = state.recent.map(id => {
+                const p = PRODUCTS.find(x => x.id === id);
+                if (!p) return '';
+                return `<div onclick="closeAccountModal(); openProductModal('${p.id}')" class="cursor-pointer flex items-center justify-between gap-3 p-3 rounded-2xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-900 p-1 flex-shrink-0 flex items-center justify-center">${getProductSVG(p.svgType, p.accent)}</div>
+                        <p class="text-sm font-bold text-slate-900 dark:text-white truncate">${p.name}</p>
+                    </div>
+                    <span class="text-xs font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">${formatPrice(p.bestPrice)}</span>
+                </div>`;
+            }).join('');
+        }
+
+        // =====================================================================
+        // 12. ÉVÉNEMENTS & INITIALISATION
+        // =====================================================================
+        document.getElementById('globalSearchInput').addEventListener('input', e => {
+            const val = e.target.value.trim();
+            state.filters.search = val;
+            document.getElementById('clearSearchBtn').classList.toggle('hidden', !val);
+            renderAutocomplete(val);
+            renderProducts();
+        });
+
+        document.addEventListener('click', e => {
+            if (!document.getElementById('searchWrapper').contains(e.target)) {
+                document.getElementById('searchAutocomplete').classList.add('hidden');
+            }
+        });
+
+        document.getElementById('filterMaxPriceSlider').addEventListener('input', e => {
+            state.filters.maxPrice = parseInt(e.target.value, 10);
+            document.getElementById('maxPriceLabel').textContent = formatPrice(state.filters.maxPrice);
+            renderProducts();
+        });
+        document.getElementById('filterHistoricLow').addEventListener('change', e => { state.filters.historicLowOnly = e.target.checked; renderProducts(); });
+        document.getElementById('filterInStock').addEventListener('change', e => { state.filters.inStockOnly = e.target.checked; renderProducts(); });
+        document.getElementById('filterFreeShipping').addEventListener('change', e => { state.filters.freeShippingOnly = e.target.checked; renderProducts(); });
+        document.getElementById('filterRating45').addEventListener('change', e => { state.filters.rating45Only = e.target.checked; renderProducts(); });
+        document.getElementById('sortSelect').addEventListener('change', e => { state.filters.sortBy = e.target.value; renderProducts(); });
+
+        document.getElementById('alertTargetSlider').addEventListener('input', e => {
+            document.getElementById('alertTargetInput').value = e.target.value;
+            document.getElementById('alertTargetPreview').textContent = formatPrice(parseFloat(e.target.value));
+        });
+        document.getElementById('alertTargetInput').addEventListener('input', e => {
+            document.getElementById('alertTargetSlider').value = e.target.value;
+            if (e.target.value) document.getElementById('alertTargetPreview').textContent = formatPrice(parseFloat(e.target.value));
+        });
+
+        ['productModal', 'compareModal', 'authModal', 'accountModal'].forEach(id => {
+            document.getElementById(id).addEventListener('click', e => {
+                if (e.target.id === id) {
+                    if (id === 'productModal') closeProductModal();
+                    if (id === 'compareModal') closeCompareModal();
+                    if (id === 'authModal') closeAuthModal();
+                    if (id === 'accountModal') closeAccountModal();
+                }
+            });
+        });
+
+        function initApp() {
+            initTheme();
+            state.reviews = loadStorage(STORAGE.REVIEWS, {});
+            const savedSession = loadStorage(STORAGE.SESSION, null);
+            if (savedSession && savedSession.email) {
+                const users = loadStorage(STORAGE.USERS, {});
+                const fullUser = users[savedSession.email.toLowerCase()];
+                if (fullUser) {
+                    state.user = { name: fullUser.name, email: fullUser.email };
+                    state.favorites = fullUser.favorites || [];
+                    state.alerts = fullUser.alerts || [];
+                    state.recent = fullUser.recent || [];
+                }
+            }
+            initFiltersUI();
+            renderFlashDeals();
+            updateNavUI();
+            renderProducts();
+        }
+
+        initApp();
+    </script>
+</body>
+</html>
